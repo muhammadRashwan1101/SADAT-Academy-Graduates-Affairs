@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+
+<html dir="rtl" lang="ar"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<meta content="web_dashboard" name="shell-type"/>
+<title>مراجعة طلب شهادة التخرج - أكاديمية السادات</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700&amp;family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<style>
+    @layer base {
+      html, body { margin: 0; padding: 0; font-family: 'IBM Plex Sans Arabic', sans-serif; }
+      body { overscroll-behavior: none; }
+      main > :first-child { margin-top: 0 !important; }
+      main > :last-child { margin-bottom: 0 !important; }
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-thumb { background: #c4c6cf; border-radius: 3px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+  </style>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "primary": "#001c3c",
+            "primary-container": "#183153",
+            "secondary": "#396285",
+            "secondary-container": "#aed6ff",
+            "surface": "#faf8ff",
+            "background": "#f8fafc",
+            "surface-container": "#eaedff",
+            "surface-container-low": "#f8fafc",
+            "surface-container-lowest": "#ffffff",
+            "surface-container-high": "#e2e7ff",
+            "surface-container-highest": "#dae2fd",
+            "on-surface": "#131b2e",
+            "on-surface-variant": "#44474e",
+            "outline": "#74777f",
+            "outline-variant": "#e2e8f0",
+            "error": "#ba1a1a",
+            "error-container": "#ffdad6"
+          },
+          fontFamily: {
+            cairo: ["Cairo", "sans-serif"],
+            body: ["IBM Plex Sans Arabic", "sans-serif"]
+          }
+        }
+      }
+    };
+  </script>
+</head>
+<body class="bg-background text-on-surface antialiased font-body min-h-screen">
+<!-- Sidebar -->
+<aside class="fixed right-0 top-0 h-full w-64 bg-surface-container-lowest border-l border-outline-variant/60 z-50 flex flex-col justify-between select-none">
+<div class="flex flex-col">
+<div class="h-16 px-5 flex items-center gap-3 border-b border-outline-variant/50">
+<div class="w-9 h-9 rounded-lg bg-primary flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-white text-[20px]">account_balance</span>
+</div>
+<div class="flex flex-col">
+<span class="font-cairo text-sm font-bold text-on-surface leading-snug">أكاديمية السادات</span>
+<span class="text-[11px] text-on-surface-variant">إدارة شؤون الخريجين</span>
+</div>
+</div>
+<div class="px-4 py-3">
+<div class="flex items-center gap-2 px-3 py-1.5 bg-slate-50 border border-slate-200/70 rounded-md text-on-surface-variant text-xs">
+<span class="material-symbols-outlined text-[15px] text-secondary">calendar_today</span>
+<span>العام الجامعي ٢٠٢٤/٢٠٢٣</span>
+</div>
+</div>
+<nav class="flex flex-col gap-0.5 px-3">
+<a class="flex items-center gap-3 px-3 py-2 rounded-md text-on-surface-variant hover:bg-slate-100 hover:text-on-surface text-xs font-medium transition-colors" href="#">
+<span class="material-symbols-outlined text-[19px]">dashboard</span>
+<span>لوحة التحكم الرئيسية</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-md text-on-surface-variant hover:bg-slate-100 hover:text-on-surface text-xs font-medium transition-colors" href="#">
+<span class="material-symbols-outlined text-[19px]">folder_shared</span>
+<span>سجلات وقوائم الخريجين</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-md bg-primary text-white text-xs font-semibold shadow-sm transition-colors" href="#">
+<span class="material-symbols-outlined text-[19px]">history_edu</span>
+<span>طلبات استخراج الشهادات</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-md text-on-surface-variant hover:bg-slate-100 hover:text-on-surface text-xs font-medium transition-colors" href="#">
+<span class="material-symbols-outlined text-[19px]">assignment_turned_in</span>
+<span>متابعة إخلاء الطرف</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-md text-on-surface-variant hover:bg-slate-100 hover:text-on-surface text-xs font-medium transition-colors" href="#">
+<span class="material-symbols-outlined text-[19px]">assignment_ind</span>
+<span>التفويضات والتوكيلات</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-md text-on-surface-variant hover:bg-slate-100 hover:text-on-surface text-xs font-medium transition-colors" href="#">
+<span class="material-symbols-outlined text-[19px]">edit_document</span>
+<span>تذاكر تصحيح البيانات</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-md text-on-surface-variant hover:bg-slate-100 hover:text-on-surface text-xs font-medium transition-colors" href="#">
+<span class="material-symbols-outlined text-[19px]">verified</span>
+<span>تقارير الجودة ومجلس الأكاديمية</span>
+</a>
+</nav>
+</div>
+<div class="p-4 border-t border-outline-variant/40">
+<div class="flex items-center gap-2.5 text-xs text-on-surface-variant">
+<span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+<div class="flex flex-col">
+<span class="font-medium text-on-surface text-[12px]">الربط الحكومي مفعل</span>
+<span class="text-[10px] text-slate-500">المجلس الأعلى للجامعات</span>
+</div>
+</div>
+</div>
+</aside>
+<!-- Main Content Wrapper -->
+<div class="pr-64 flex flex-col min-h-screen">
+<!-- Top Global Header -->
+<header class="h-16 bg-surface-container-lowest border-b border-outline-variant/60 flex items-center justify-between px-8 sticky top-0 z-40">
+<div class="w-80">
+<div class="relative flex items-center">
+<span class="material-symbols-outlined absolute right-3 text-[18px] text-slate-400 pointer-events-none">search</span>
+<input class="w-full h-9 pr-9 pl-4 bg-slate-50 border border-slate-200 text-xs rounded-md text-on-surface placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-primary transition" placeholder="بحث بالرقم القومي أو كود الطالب..." type="text"/>
+</div>
+</div>
+<div class="flex items-center gap-4">
+<div class="flex items-center border border-slate-200 rounded-md p-0.5 text-xs bg-slate-50">
+<button class="px-2 py-0.5 rounded bg-white font-medium text-slate-800 shadow-xs" type="button">العربية</button>
+<button class="px-2 py-0.5 rounded text-slate-500 hover:text-slate-800" type="button">EN</button>
+</div>
+<button aria-label="التنبيهات" class="relative w-9 h-9 rounded-md flex items-center justify-center text-slate-600 hover:bg-slate-100 transition" type="button">
+<span class="material-symbols-outlined text-[20px]">notifications</span>
+<span class="absolute top-2 left-2 w-1.5 h-1.5 rounded-full bg-error"></span>
+</button>
+<div class="flex items-center gap-2.5 pr-2 border-r border-slate-200">
+<div class="w-8 h-8 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-xs">
+            ن.س
+          </div>
+<div class="flex flex-col text-right">
+<span class="text-xs font-semibold text-on-surface leading-tight">أ.د. نادية السيد</span>
+<span class="text-[11px] text-slate-500">مدير إدارة شؤون الخريجين</span>
+</div>
+</div>
+</div>
+</header>
+<!-- Page Content Container -->
+<main class="flex-1 p-8 max-w-7xl w-full mx-auto space-y-6">
+<!-- Action & Request Header Bar (Clean, uncluttered, persistent feel) -->
+<div class="bg-surface-container-lowest border border-outline-variant/80 rounded-lg p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+<div class="space-y-1.5">
+<div class="flex items-center gap-2 text-xs text-slate-500">
+<a class="hover:text-primary transition" href="#">طلبات استخراج الشهادات</a>
+<span class="material-symbols-outlined text-[14px]">chevron_left</span>
+<span class="font-mono text-slate-700 font-medium">#REQ-2024-8841</span>
+<span class="text-slate-300">•</span>
+<span>تاريخ التقديم: 19 يوليو 2024 (09:42 ص)</span>
+</div>
+<div class="flex flex-wrap items-center gap-3">
+<h1 class="font-cairo text-xl font-bold text-slate-900 tracking-tight">طلب اعتماد شهادة تخرج وبيان درجات</h1>
+<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200/80">
+<span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
+              قيد المراجعة والتدقيق الإداري
+            </span>
+</div>
+</div>
+<!-- Main Action Buttons -->
+<div class="flex flex-wrap items-center gap-2 shrink-0">
+<button class="px-3.5 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-md transition flex items-center gap-1.5" id="btn-toggle-correction" type="button">
+<span class="material-symbols-outlined text-[17px] text-amber-600">edit_note</span>
+<span>طلب استكمال وثائق</span>
+</button>
+<button class="px-3.5 py-2 text-xs font-medium text-rose-700 bg-white border border-rose-200 hover:bg-rose-50 rounded-md transition flex items-center gap-1.5" id="btn-toggle-reject" type="button">
+<span class="material-symbols-outlined text-[17px] text-rose-600">cancel</span>
+<span>رفض الطلب</span>
+</button>
+<button class="px-4 py-2 text-xs font-semibold text-white bg-primary hover:bg-primary-container rounded-md shadow-xs transition flex items-center gap-2" id="btn-approve" type="button">
+<span class="material-symbols-outlined text-[18px]">verified</span>
+<span>اعتماد الطلب وتحويله للطباعة</span>
+</button>
+</div>
+</div>
+<!-- Expandable Correction Note Drawer -->
+<div class="hidden bg-amber-50/70 border border-amber-200 rounded-lg p-4 transition-all" id="correction-panel">
+<label class="block text-xs font-semibold text-amber-900 mb-2" for="correction-notes">تحديد نواقص الوثائق أو أسباب الإعادة للطالب:</label>
+<textarea class="w-full p-2.5 bg-white border border-amber-300 rounded-md text-xs text-slate-800 focus:outline-none focus:ring-1 focus:ring-amber-500" id="correction-notes" placeholder="اكتب الملاحظات التفصيلية المطلوب من الخريج تعديلها أو إعادة إرفاقها..." rows="2"></textarea>
+<div class="mt-2.5 flex justify-end gap-2">
+<button class="px-3 py-1.5 text-xs text-amber-800 hover:bg-amber-100 rounded" onclick="document.getElementById('correction-panel').classList.add('hidden')" type="button">إلغاء</button>
+<button class="px-3 py-1.5 text-xs font-medium bg-amber-700 text-white rounded hover:bg-amber-800" type="button">إرسال إشعار التعديل للطالب</button>
+</div>
+</div>
+<!-- Expandable Reject Drawer -->
+<div class="hidden bg-rose-50/70 border border-rose-200 rounded-lg p-4 transition-all" id="reject-panel">
+<label class="block text-xs font-semibold text-rose-900 mb-2" for="reject-reason">السبب النظامي لرفض طلب الاستخراج:</label>
+<select class="w-full h-9 px-2.5 bg-white border border-rose-300 rounded-md text-xs text-slate-800 focus:outline-none focus:ring-1 focus:ring-rose-500 mb-2.5" id="reject-reason">
+<option>عدم استيفاء شروط التخرج وفق اللائحة الأكاديمية</option>
+<option>وجود مانع تأديبي أو قرار مجلس غير منتهٍ</option>
+<option>عدم مطابقة الأوراق الثبوتية والبيانات الشخصية</option>
+<option>سبب إداري آخر</option>
+</select>
+<div class="flex justify-end gap-2">
+<button class="px-3 py-1.5 text-xs text-rose-800 hover:bg-rose-100 rounded" onclick="document.getElementById('reject-panel').classList.add('hidden')" type="button">إلغاء</button>
+<button class="px-3 py-1.5 text-xs font-medium bg-rose-700 text-white rounded hover:bg-rose-800" type="button">تأكيد الرفض النهائي</button>
+</div>
+</div>
+<!-- Top Section (Hero / Overview): Clean Student Identity & Attached Documents -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+<!-- Student Academic Identity Summary (7 cols) -->
+<section class="lg:col-span-7 bg-surface-container-lowest border border-outline-variant/80 rounded-lg p-6 space-y-5">
+<div class="flex items-center justify-between pb-3 border-b border-outline-variant/60">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-[20px]">person_outline</span>
+<h2 class="font-cairo text-sm font-bold text-slate-900">الملف الأكاديمي والبيانات الرسمية للخريج</h2>
+</div>
+<span class="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+<span class="material-symbols-outlined text-[14px]">check_circle</span>
+              مطابق للسجل المدني
+            </span>
+</div>
+<!-- Structured Grid Definition -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-y-4 gap-x-6 text-xs">
+<div>
+<span class="text-slate-500 block text-[11px] mb-1">اسم الخريج (رباعي)</span>
+<p class="text-sm font-bold text-slate-900">محمود أحمد السيد إبراهيم</p>
+<p class="font-mono text-[11px] text-slate-500 tracking-wide mt-0.5">MAHMOUD AHMED ELSAYED IBRAHIM</p>
+</div>
+<div>
+<span class="text-slate-500 block text-[11px] mb-1">الرقم القومي (14 رقم)</span>
+<p class="text-sm font-bold font-mono text-slate-900 tracking-wider">30104180102931</p>
+<p class="text-[11px] text-slate-500 mt-0.5">تاريخ الميلاد: 18 أبريل 2001 (محافظة القاهرة)</p>
+</div>
+<div>
+<span class="text-slate-500 block text-[11px] mb-1">الكلية والشعبة الأكاديمية</span>
+<p class="font-semibold text-slate-800">كلية العلوم الإدارية</p>
+<p class="text-[11px] text-slate-500 mt-0.5">شعبة إدارة الأعمال الدولية (اللغة الإنجليزية)</p>
+</div>
+<div>
+<span class="text-slate-500 block text-[11px] mb-1">كود الطالب والمعدل التراكمي (GPA)</span>
+<div class="flex items-center gap-2">
+<span class="font-mono font-bold text-primary">0814-2020</span>
+<span class="text-slate-300">•</span>
+<span class="font-bold text-emerald-700 font-mono">3.84 / 4.00</span>
+<span class="text-[11px] text-slate-500">(ممتاز مع مرتبة الشرف)</span>
+</div>
+<p class="text-[11px] text-slate-500 mt-0.5">النسبة المئوية: 94.6% - الترتيب: الثالث على الدفعة</p>
+</div>
+</div>
+<!-- Council Ratification Row -->
+<div class="pt-3 border-t border-slate-100 flex items-center justify-between text-xs bg-slate-50/70 px-3.5 py-2.5 rounded-md">
+<div class="flex items-center gap-2 text-slate-700">
+<span class="material-symbols-outlined text-[17px] text-secondary">gavel</span>
+<span>جلسة التخرج والاعتماد: <strong class="font-semibold text-slate-900">دور يونيو 2024</strong> (قرار مجلس الأكاديمية رقم 318 لسنة 2024)</span>
+</div>
+<span class="text-[11px] text-emerald-700 font-medium">سجلات شؤون الخريجين معتمدة</span>
+</div>
+</section>
+<!-- Submitted Documents & Attachments (5 cols) - Sleek thumbnails & status -->
+<section class="lg:col-span-5 bg-surface-container-lowest border border-outline-variant/80 rounded-lg p-6 space-y-4">
+<div class="flex items-center justify-between pb-3 border-b border-outline-variant/60">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-[20px]">attach_file</span>
+<h2 class="font-cairo text-sm font-bold text-slate-900">المستندات والمرفقات الرقمية</h2>
+</div>
+<span class="text-xs text-slate-500 font-medium">4 وثائق مدققة</span>
+</div>
+<!-- Sleek Document List Cards -->
+<div class="grid grid-cols-2 gap-3">
+<!-- Doc 1: National ID -->
+<div class="border border-slate-200 rounded-md p-2 hover:border-slate-300 transition group flex flex-col justify-between bg-white">
+<div class="relative w-full h-24 rounded bg-slate-100 overflow-hidden mb-2">
+<img class="w-full h-full object-cover group-hover:scale-105 transition duration-300" data-alt="Clear high resolution scanned front and back of Egyptian national identification card for university graduate review document verification in administrative office" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBe3LLMuugW458JeF9adbXRQ61-7yi7uPlyCBL8F4f5oJsf9x0yF2JDbvFBk8JCAGUy0xYOR98vsnUuz51imRCA_ZLfwChNQYiH7hyOCCDWSMjloetKYUzFfJC_ste4L9xd3EuLY9nDVlfCkPPGUCs63Etjd_2UX6-T8PRUPsmve_4XXfSIMjcJOKi8IekYl1RRSkpw4xs1oPZwG-rQLOXzXo9UQe4uJcxhLni6Z2Dqp8eIcuRJ2ibqXg"/>
+</div>
+<div class="space-y-1">
+<p class="text-xs font-semibold text-slate-800 truncate" title="بطاقة الرقم القومي">بطاقة الرقم القومي</p>
+<div class="flex items-center justify-between text-[11px]">
+<span class="text-emerald-700 flex items-center gap-0.5">
+<span class="material-symbols-outlined text-[13px]">check</span> سارية
+                  </span>
+<a class="text-secondary hover:underline cursor-pointer" href="#">معاينة</a>
+</div>
+</div>
+</div>
+<!-- Doc 2: Birth Certificate -->
+<div class="border border-slate-200 rounded-md p-2 hover:border-slate-300 transition group flex flex-col justify-between bg-white">
+<div class="relative w-full h-24 rounded bg-slate-100 overflow-hidden mb-2">
+<img class="w-full h-full object-cover group-hover:scale-105 transition duration-300" data-alt="Computerized automated birth certificate Egypt high quality scanned document with official stamps and QR code for university graduate records verification" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBubywuwQsaj2JN4tRa9ZlcmiIUx2UYueWoy0kBH9-2sq0J8Qph1KiooiLi7YZtMbu01fC4OvIZlup29Uht_r-QwQofGsQSyZYQPbW4HjbIObyXsHOo2T_mnoC0KHM4wZ7MGaDWV8GgthFf43NtuKfiQggYTXNyoXq50DXXgHS3ag1ohzBbpziG31MU2VWg2T_d0KxnZnRayfs2aDrP9RE3YQDoiyE80aPJgRckHW1d5rtnqt1BTUairA"/>
+</div>
+<div class="space-y-1">
+<p class="text-xs font-semibold text-slate-800 truncate" title="شهادة الميلاد الرقمية">شهادة الميلاد الرقمية</p>
+<div class="flex items-center justify-between text-[11px]">
+<span class="text-emerald-700 flex items-center gap-0.5">
+<span class="material-symbols-outlined text-[13px]">check</span> مميكنة
+                  </span>
+<a class="text-secondary hover:underline cursor-pointer" href="#">معاينة</a>
+</div>
+</div>
+</div>
+<!-- Doc 3: Payment Receipt -->
+<div class="border border-slate-200 rounded-md p-2 hover:border-slate-300 transition group flex flex-col justify-between bg-white">
+<div class="relative w-full h-24 rounded bg-slate-100 overflow-hidden mb-2">
+<img class="w-full h-full object-cover group-hover:scale-105 transition duration-300" data-alt="Official digital electronic payment receipt Fawry bank receipt 350 Egyptian pounds for graduation certified degrees academic services" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCiFnoKkz27Zl8J1Wb8tvS9fCKFFbOEMBlB2ZetDLpmLdUZbCrpOh49qP1nM3jr42nMo4rQwEbm-D1NPxGVSFlWG31EGKhQ2Yk_1XUdNcO9yA1glNJh6-Fs4Tkem0GYixnCLuhHzD_PBuSsPLx2Gs8MNJUNQu0u1idyCRmF_dayRmhonUrvru8xgCI3X1UmJbdr0ALT5ABmb3-V9qppr_X0mIh3__5T3CffQBYmtPWgtuRYV67_7pwltw"/>
+</div>
+<div class="space-y-1">
+<p class="text-xs font-semibold text-slate-800 truncate" title="إيصال سداد الرسوم">إيصال سداد الرسوم</p>
+<div class="flex items-center justify-between text-[11px]">
+<span class="text-emerald-700 font-mono">350 ج.م</span>
+<a class="text-secondary hover:underline cursor-pointer" href="#">معاينة</a>
+</div>
+</div>
+</div>
+<!-- Doc 4: Personal Photo -->
+<div class="border border-slate-200 rounded-md p-2 hover:border-slate-300 transition group flex flex-col justify-between bg-white">
+<div class="relative w-full h-24 rounded bg-slate-100 overflow-hidden mb-2 flex items-center justify-center">
+<img class="w-20 h-24 object-cover rounded" data-alt="Official passport photo portrait of young male Egyptian graduate with pure white background wearing formal navy suit compliant with governmental certificates" src="https://lh3.googleusercontent.com/aida-public/AB6AXuC3w58ZDGMxmYYpOsxlYtFoaLhfYpQO66OuogmaqZ_Ev0T47wWeWkRo1Qo2o35SAHS8yaF4HZgHYx_xT5LBuNU7803T-yFWMG0PYK9v1EJZ5FIe7yxoSS57cbg0DU3E2-dezhSf0xXoN0D-AOsD9sBH6Dw7E9Tj9JsrUa2rY-jjJI1jj6ldPIhxLd0UnQUmVfbWaljcZVNLdRrxHTxTPzV6cS5hYHeswVWB-GFrfHRpc0YPkWDUC37kRw"/>
+</div>
+<div class="space-y-1">
+<p class="text-xs font-semibold text-slate-800 truncate" title="الصور الشخصية الرسمية">الصور الشخصية الرسمية</p>
+<div class="flex items-center justify-between text-[11px]">
+<span class="text-emerald-700 flex items-center gap-0.5">
+<span class="material-symbols-outlined text-[13px]">check</span> 4×6 خلفية بيضاء
+                  </span>
+<a class="text-secondary hover:underline cursor-pointer" href="#">معاينة</a>
+</div>
+</div>
+</div>
+</div>
+</section>
+</div>
+<!-- Main Body Section 1: Verification Matrix Table (Replacing messy boxes) -->
+<section class="bg-surface-container-lowest border border-outline-variant/80 rounded-lg overflow-hidden shadow-xs">
+<div class="px-6 py-4 border-b border-outline-variant/60 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+<div>
+<h2 class="font-cairo text-sm font-bold text-slate-900 flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-[20px]">fact_check</span>
+<span>مصفوفة التحقق وشروط إخلاء الطرف النظامي</span>
+</h2>
+<p class="text-xs text-slate-500 mt-0.5">الربط الإلكتروني المباشر مع الجهات والقطاعات المعنية بإخلاء الذمة وإصدار الشهادات</p>
+</div>
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-800 border border-emerald-200">
+<span class="material-symbols-outlined text-[16px] text-emerald-600">check_circle</span>
+            مستوفى بالكامل (4 من 4 جهات)
+          </span>
+</div>
+<div class="overflow-x-auto">
+<table class="w-full text-right text-xs">
+<thead class="bg-slate-50/80 text-slate-600 border-b border-slate-200/80 font-medium">
+<tr>
+<th class="py-3 px-6">الجهة المعنية</th>
+<th class="py-3 px-4">شرط التحقق</th>
+<th class="py-3 px-4">الحالة</th>
+<th class="py-3 px-4">رقم المرجع / الإيصال</th>
+<th class="py-3 px-4">المسؤول وتاريخ الاعتماد</th>
+<th class="py-3 px-6">ملاحظات التدقيق</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-slate-100 text-slate-700">
+<!-- Row 1 -->
+<tr class="hover:bg-slate-50/50 transition">
+<td class="py-3.5 px-6 font-semibold text-slate-900 flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px] text-secondary">history_edu</span>
+<span>شؤون الطلاب والسجلات</span>
+</td>
+<td class="py-3.5 px-4 text-slate-600">مطابقة الملف والسجل الأكاديمي وبطاقة الطالب</td>
+<td class="py-3.5 px-4">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+<span class="material-symbols-outlined text-[13px]">check</span> معتمد
+                  </span>
+</td>
+<td class="py-3.5 px-4 font-mono text-slate-500">REG-2024-0814</td>
+<td class="py-3.5 px-4">
+<div class="flex flex-col">
+<span class="font-medium text-slate-800">أ. سامح عبد الفتاح</span>
+<span class="text-[11px] text-slate-400 font-mono">12 يونيو 2024</span>
+</div>
+</td>
+<td class="py-3.5 px-6 text-slate-500 text-[11px]">الملف مستوفٍ للأصول الورقية بالكامل</td>
+</tr>
+<!-- Row 2 -->
+<tr class="hover:bg-slate-50/50 transition">
+<td class="py-3.5 px-6 font-semibold text-slate-900 flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px] text-secondary">payments</span>
+<span>الحسابات والخزينة المركزية</span>
+</td>
+<td class="py-3.5 px-4 text-slate-600">سداد المصروفات ورسوم استخراج الشهادة المميزة</td>
+<td class="py-3.5 px-4">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+<span class="material-symbols-outlined text-[13px]">check</span> مسدد بالكامل
+                  </span>
+</td>
+<td class="py-3.5 px-4 font-mono text-slate-500">إيصال #492810 (فوري)</td>
+<td class="py-3.5 px-4">
+<div class="flex flex-col">
+<span class="font-medium text-slate-800">الخزينة الإلكترونية</span>
+<span class="text-[11px] text-slate-400 font-mono">19 يوليو 2024</span>
+</div>
+</td>
+<td class="py-3.5 px-6 text-slate-500 text-[11px]">مسدد 350.00 ج.م شاملاً رسوم الاستعجال</td>
+</tr>
+<!-- Row 3 -->
+<tr class="hover:bg-slate-50/50 transition">
+<td class="py-3.5 px-6 font-semibold text-slate-900 flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px] text-secondary">local_library</span>
+<span>المكتبة المركزية والأبحاث</span>
+</td>
+<td class="py-3.5 px-4 text-slate-600">براءة الذمة من استعارات الكتب والمراجع المعلقة</td>
+<td class="py-3.5 px-4">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+<span class="material-symbols-outlined text-[13px]">check</span> مبرأ الذمة
+                  </span>
+</td>
+<td class="py-3.5 px-4 font-mono text-slate-500">LIB-CLR-901</td>
+<td class="py-3.5 px-4">
+<div class="flex flex-col">
+<span class="font-medium text-slate-800">الفهرس الرقمي الموحد</span>
+<span class="text-[11px] text-slate-400 font-mono">14 يونيو 2024</span>
+</div>
+</td>
+<td class="py-3.5 px-6 text-slate-500 text-[11px]">لا توجد أي التزامات أو عهد مستعارة</td>
+</tr>
+<!-- Row 4 -->
+<tr class="hover:bg-slate-50/50 transition">
+<td class="py-3.5 px-6 font-semibold text-slate-900 flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px] text-secondary">military_tech</span>
+<span>إدارة التربية العسكرية</span>
+</td>
+<td class="py-3.5 px-4 text-slate-600">شهادة إتمام دورة التربية العسكرية للذكور</td>
+<td class="py-3.5 px-4">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+<span class="material-symbols-outlined text-[13px]">check</span> مستوفى
+                  </span>
+</td>
+<td class="py-3.5 px-4 font-mono text-slate-500">دورة 34 - رقم 512/2023</td>
+<td class="py-3.5 px-4">
+<div class="flex flex-col">
+<span class="font-medium text-slate-800">إدارة التربية العسكرية</span>
+<span class="text-[11px] text-slate-400 font-mono">22 أغسطس 2023</span>
+</div>
+</td>
+<td class="py-3.5 px-6 text-slate-500 text-[11px]">التقدير: جيد جداً - معتمدة بالسجل العام</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<!-- Main Body Section 2: Delivery & Issuance Details + SCU Barcode Integrated Section -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+<!-- Delivery & Issuance Table Details (7 cols) -->
+<section class="lg:col-span-7 bg-surface-container-lowest border border-outline-variant/80 rounded-lg overflow-hidden shadow-xs">
+<div class="px-6 py-4 border-b border-outline-variant/60 flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-[20px]">local_shipping</span>
+<h2 class="font-cairo text-sm font-bold text-slate-900">تفاصيل استخراج وتسليم الوثيقة (Delivery &amp; Issuance Details)</h2>
+</div>
+<table class="w-full text-right text-xs">
+<tbody class="divide-y divide-slate-100 text-slate-700">
+<tr>
+<td class="py-3 px-6 font-medium text-slate-500 w-1/3 bg-slate-50/50">نوع الوثيقة المطلوبة</td>
+<td class="py-3 px-6 font-semibold text-slate-900">شهادة أصلية كرتونية + شهادة جدارية + بيان درجات باللغتين (عربي / إنجليزي معتمد)</td>
+</tr>
+<tr>
+<td class="py-3 px-6 font-medium text-slate-500 bg-slate-50/50">أولوية الاستخراج</td>
+<td class="py-3 px-6">
+<span class="inline-flex items-center gap-1 text-slate-900 font-semibold">
+<span class="material-symbols-outlined text-secondary text-[16px]">bolt</span>
+                    استخراج فوري ومستعجل (خلال 48 ساعة)
+                  </span>
+</td>
+</tr>
+<tr>
+<td class="py-3 px-6 font-medium text-slate-500 bg-slate-50/50">مقر وخزينة الاستلام</td>
+<td class="py-3 px-6 text-slate-800">
+<span class="font-semibold text-slate-900">المقر الرئيسي - المعادي</span>
+<span class="text-slate-500 block text-[11px] mt-0.5">شباك خريجي كلية العلوم الإدارية #3 (الأحد 21 يوليو 2024)</span>
+</td>
+</tr>
+<tr>
+<td class="py-3 px-6 font-medium text-slate-500 bg-slate-50/50">شروط الاستلام</td>
+<td class="py-3 px-6 text-slate-600 text-[11px]">
+                  استلام شخصي بأصل بطاقة الرقم القومي السارية، أو بتوكيل رسمي خاص موثق بالشهر العقاري.
+                </td>
+</tr>
+<tr>
+<td class="py-3 px-6 font-medium text-slate-500 bg-slate-50/50">الباركود السيادي الموحد</td>
+<td class="py-3 px-6">
+<div class="flex items-center justify-between">
+<span class="font-mono text-xs font-bold text-slate-900">SCU-EGY-2024-AD-8841</span>
+<span class="text-[11px] text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded font-medium">جاهز للحقن الرقمي المؤمن</span>
+</div>
+</td>
+</tr>
+</tbody>
+</table>
+</section>
+<!-- Audit Trail Timeline Table (5 cols) -->
+<section class="lg:col-span-5 bg-surface-container-lowest border border-outline-variant/80 rounded-lg overflow-hidden shadow-xs">
+<div class="px-6 py-4 border-b border-outline-variant/60 flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-[20px]">history</span>
+<h2 class="font-cairo text-sm font-bold text-slate-900">سجل الإجراءات والتدقيق الزمني (Audit Trail)</h2>
+</div>
+<span class="font-mono text-[11px] text-slate-500">AUD-99120</span>
+</div>
+<table class="w-full text-right text-xs">
+<thead class="bg-slate-50/80 text-slate-600 border-b border-slate-200/80 font-medium">
+<tr>
+<th class="py-2.5 px-4">التوقيت</th>
+<th class="py-2.5 px-4">الإجراء والحدث</th>
+<th class="py-2.5 px-4">المسؤول / النظام</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-slate-100 text-slate-700">
+<tr class="hover:bg-slate-50/50 transition">
+<td class="py-2.5 px-4 font-mono text-[11px] text-slate-500">اليوم، 10:15 ص</td>
+<td class="py-2.5 px-4 font-medium text-slate-900">اكتمال التحقق الإلكتروني من إخلاء الطرف</td>
+<td class="py-2.5 px-4 text-[11px] text-slate-600">الربط الآلي المركزي</td>
+</tr>
+<tr class="hover:bg-slate-50/50 transition">
+<td class="py-2.5 px-4 font-mono text-[11px] text-slate-500">19 يوليو، 09:55 ص</td>
+<td class="py-2.5 px-4 font-medium text-slate-900">تأكيد سداد الرسوم (350.00 ج.م)</td>
+<td class="py-2.5 px-4 text-[11px] text-slate-600">بوابة فوري / الخزينة</td>
+</tr>
+<tr class="hover:bg-slate-50/50 transition">
+<td class="py-2.5 px-4 font-mono text-[11px] text-slate-500">19 يوليو، 09:42 ص</td>
+<td class="py-2.5 px-4 font-medium text-slate-900">تقديم الطلب ورفع الوثائق</td>
+<td class="py-2.5 px-4 text-[11px] text-slate-600">الخريج (بوابة الطالب)</td>
+</tr>
+<tr class="hover:bg-slate-50/50 transition bg-slate-50/40">
+<td class="py-2.5 px-4 font-mono text-[11px] text-slate-500">18 يوليو، 02:00 م</td>
+<td class="py-2.5 px-4 font-medium text-slate-900">اعتماد النتيجة بقرار المجلس #318</td>
+<td class="py-2.5 px-4 text-[11px] text-slate-600">أمانة مجلس الأكاديمية</td>
+</tr>
+</tbody>
+</table>
+</section>
+</div>
+</main>
+<!-- Bottom Footer (Minimalist & Subtle) -->
+<footer class="h-12 border-t border-slate-200/80 bg-surface-container-lowest px-8 flex items-center justify-between text-xs text-slate-500">
+<div>نظام إدارة شؤون الخريجين والشهادات المؤمنة - أكاديمية السادات للعلوم الإدارية</div>
+<div class="flex items-center gap-4">
+<span>الإصدار 3.4.0</span>
+<span class="text-slate-300">•</span>
+<span class="text-slate-600">المجلس الأعلى للجامعات المصرية</span>
+</div>
+</footer>
+</div>
+<!-- Interactive Scripts for Decision Actions -->
+<script>
+    (function() {
+      // Toggle Correction Panel
+      const btnCorrection = document.getElementById('btn-toggle-correction');
+      const correctionPanel = document.getElementById('correction-panel');
+      if (btnCorrection && correctionPanel) {
+        btnCorrection.addEventListener('click', function() {
+          correctionPanel.classList.toggle('hidden');
+        });
+      }
+
+      // Toggle Reject Panel
+      const btnReject = document.getElementById('btn-toggle-reject');
+      const rejectPanel = document.getElementById('reject-panel');
+      if (btnReject && rejectPanel) {
+        btnReject.addEventListener('click', function() {
+          rejectPanel.classList.toggle('hidden');
+        });
+      }
+
+      // Approve Action Simulation
+      const btnApprove = document.getElementById('btn-approve');
+      if (btnApprove) {
+        btnApprove.addEventListener('click', function() {
+          btnApprove.innerHTML = '<span class="material-symbols-outlined animate-spin text-[18px]">progress_activity</span><span>جاري التحويل للطباعة المؤمنة...</span>';
+          btnApprove.disabled = true;
+          setTimeout(function() {
+            btnApprove.innerHTML = '<span class="material-symbols-outlined text-[18px]">check_circle</span><span>تم الاعتماد والإرسال للطباعة</span>';
+            btnApprove.classList.remove('bg-primary', 'hover:bg-primary-container');
+            btnApprove.classList.add('bg-emerald-700');
+          }, 1000);
+        });
+      }
+    })();
+  </script>
+<div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs select-none" dir="rtl" id="approval-modal-overlay"><div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200 flex flex-col my-auto max-h-[92vh]"><div class="px-6 py-5 border-b border-slate-100 flex items-start justify-between bg-slate-50/70"><div class="flex items-start gap-3.5"><div class="w-11 h-11 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center shrink-0 mt-0.5 text-primary"><span class="material-symbols-outlined text-[24px]">verified</span></div><div><div class="flex items-center gap-2 mb-1"><h3 class="font-cairo text-base font-bold text-slate-900">تأكيد اعتماد وطباعة الوثائق المؤمنة</h3><span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>معتمد إلكترونياً</span></div><p class="text-xs text-slate-500 leading-snug">طلب استخراج شهادة تخرج وبيان درجات — <strong class="font-semibold text-slate-700">محمود أحمد السيد إبراهيم</strong> (كود: <span class="font-mono font-medium">0814-2020</span>)</p></div></div><button aria-label="إغلاق النافذة" class="text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg p-1.5 transition" onclick="document.getElementById('approval-modal-overlay').remove()" type="button"><span class="material-symbols-outlined text-[20px]">close</span></button></div><div class="p-6 space-y-4 overflow-y-auto text-xs"><div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3 flex flex-wrap items-center justify-between gap-3 text-slate-700"><div class="flex items-center gap-3"><div class="flex items-center gap-1.5"><span class="material-symbols-outlined text-[16px] text-secondary">receipt_long</span><span class="text-slate-500">رقم المعاملة:</span><span class="font-mono font-bold text-slate-900">REQ-2024-8841</span></div><span class="text-slate-300">|</span><div class="flex items-center gap-1.5"><span class="material-symbols-outlined text-[16px] text-secondary">event_available</span><span class="text-slate-500">تاريخ الاعتماد:</span><span class="font-medium text-slate-800">اليوم (جلسة رقم 318)</span></div></div><div class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200/80"><span class="material-symbols-outlined text-[14px] text-emerald-600">check_circle</span><span>إخلاء طرف مكتمل وموثق رقمياً (4 من 4 جهات)</span></div></div><div class="bg-gradient-to-br from-slate-50 to-surface-container-low border border-slate-200 rounded-xl p-4"><div class="flex items-center justify-between pb-2 mb-3 border-b border-slate-200/70"><div class="flex items-center gap-2"><span class="material-symbols-outlined text-primary text-[18px]">qr_code_scanner</span><h4 class="font-cairo text-xs font-bold text-slate-900">الرمز الشريطي والباركود السيادي الموحد (SCU Digital Security Barcode)</h4></div><span class="font-mono text-[10px] text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 font-semibold">جاهز للحقن المائي</span></div><div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center"><div class="md:col-span-8 space-y-2 bg-white p-3 rounded-lg border border-slate-200"><div class="flex items-center justify-between"><span class="font-mono text-xs font-bold tracking-wider text-slate-900">SCU-EGY-2024-AD-8841-VERIF</span><span class="text-[10px] text-slate-400 font-mono">EGY-SEC-2024</span></div><div class="py-1.5 flex items-center justify-center"><svg class="w-full h-10 max-w-xs" fill="currentColor" viewbox="0 0 240 40"><rect height="36" width="3" x="2" y="2"></rect><rect height="36" width="2" x="8" y="2"></rect><rect height="36" width="5" x="13" y="2"></rect><rect height="36" width="2" x="21" y="2"></rect><rect height="36" width="4" x="26" y="2"></rect><rect height="36" width="2" x="33" y="2"></rect><rect height="36" width="6" x="38" y="2"></rect><rect height="36" width="2" x="47" y="2"></rect><rect height="36" width="3" x="52" y="2"></rect><rect height="36" width="5" x="58" y="2"></rect><rect height="36" width="2" x="66" y="2"></rect><rect height="36" width="4" x="71" y="2"></rect><rect height="36" width="3" x="78" y="2"></rect><rect height="36" width="6" x="84" y="2"></rect><rect height="36" width="2" x="93" y="2"></rect><rect height="36" width="3" x="98" y="2"></rect><rect height="36" width="5" x="104" y="2"></rect><rect height="36" width="2" x="112" y="2"></rect><rect height="36" width="4" x="117" y="2"></rect><rect height="36" width="2" x="124" y="2"></rect><rect height="36" width="6" x="129" y="2"></rect><rect height="36" width="3" x="138" y="2"></rect><rect height="36" width="2" x="144" y="2"></rect><rect height="36" width="5" x="149" y="2"></rect><rect height="36" width="2" x="157" y="2"></rect><rect height="36" width="4" x="162" y="2"></rect><rect height="36" width="3" x="169" y="2"></rect><rect height="36" width="6" x="175" y="2"></rect><rect height="36" width="2" x="184" y="2"></rect><rect height="36" width="4" x="189" y="2"></rect><rect height="36" width="3" x="196" y="2"></rect><rect height="36" width="5" x="202" y="2"></rect><rect height="36" width="2" x="210" y="2"></rect><rect height="36" width="4" x="215" y="2"></rect><rect height="36" width="3" x="222" y="2"></rect><rect height="36" width="5" x="228" y="2"></rect><rect height="36" width="2" x="236" y="2"></rect></svg></div><p class="text-[10px] text-slate-500 text-center">صادر ومزامن عبر بوابة الربط للمجلس الأعلى للجامعات — الورق المائي رقم 14,208</p></div><div class="md:col-span-4 bg-white p-3 rounded-lg border border-slate-200 flex flex-col items-center justify-center text-center"><div class="w-16 h-16 bg-slate-50 border border-slate-200 rounded p-1 flex items-center justify-center mb-1.5"><svg class="w-full h-full text-slate-900" fill="currentColor" viewbox="0 0 40 40"><path d="M2 2h14v14H2V2zm4 4v6h6V6H6zm18-4h14v14H24V2zm4 4v6h6V6h-6zM2 24h14v14H2V24zm4 4v6h6v-6H6zm20-2h4v4h-4v-4zm6 0h4v4h-4v-4zm-6 6h4v4h-4v-4zm6 6h4v4h-4v-4zm-8-2h4v4h-4v-4zm10 0h4v4h-4v-4z"></path></svg></div><span class="text-[11px] font-semibold text-slate-800">رمز الاستجابة السريع QR</span><span class="text-[10px] text-slate-500">للتحقق الفوري الميداني</span></div></div></div><div class="space-y-2.5 pt-1"><span class="block font-cairo text-xs font-bold text-slate-900">خيارات أمر الطباعة والتوجيه:</span><div class="space-y-2"><label class="flex items-start gap-2.5 p-2.5 bg-slate-50 hover:bg-slate-100/80 rounded-lg border border-slate-200 cursor-pointer transition"><input checked="" class="mt-0.5 rounded text-primary focus:ring-primary h-4 w-4 border-slate-300" type="checkbox"/><div class="flex flex-col"><span class="font-semibold text-slate-800">توليد ملف الطباعة للورق المؤمن (Watermarked Parchment)</span><span class="text-[11px] text-slate-500">طابعة الخزينة المركزية المعتمدة #02 — إدارة شؤون الخريجين</span></div></label><label class="flex items-start gap-2.5 p-2.5 bg-slate-50 hover:bg-slate-100/80 rounded-lg border border-slate-200 cursor-pointer transition"><input checked="" class="mt-0.5 rounded text-primary focus:ring-primary h-4 w-4 border-slate-300" type="checkbox"/><div class="flex flex-col"><span class="font-semibold text-slate-800">إرسال إشعار فوري عبر SMS والبريد الإلكتروني للطالب</span><span class="text-[11px] text-slate-500">يتضمن كود التتبع وموعد استلام الوثيقة المقرر (الأحد 21 يوليو 2024)</span></div></label><label class="flex items-start gap-2.5 p-2.5 bg-slate-50 hover:bg-slate-100/80 rounded-lg border border-slate-200 cursor-pointer transition"><input class="mt-0.5 rounded text-primary focus:ring-primary h-4 w-4 border-slate-300" type="checkbox"/><div class="flex flex-col"><span class="font-semibold text-slate-800">إدراج نسخة رقمية مشفرة في المحفظة الإلكترونية للطالب</span><span class="text-[11px] text-slate-500">تحميل نسخة PDF موقعة رقمياً بختم النسر السيادي الإلكتروني</span></div></label></div></div><div class="bg-amber-50/80 border border-amber-200/80 rounded-lg p-3 flex items-start gap-2.5 text-amber-900"><span class="material-symbols-outlined text-[18px] text-amber-700 shrink-0 mt-0.5">shield</span><div class="text-[11px] leading-relaxed"><span class="font-bold">إقرار التوقيع الإداري:</span> سيتم تسجيل هذا الاعتماد رسمياً باسم: <strong class="font-bold text-slate-900">أ.د. نادية السيد</strong> (مدير إدارة شؤون الخريجين) وتثبيت البصمة الزمنية غير القابلة للتعديل بالسجلات المركزية.</div></div></div><div class="px-6 py-4 bg-slate-50 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3"><button class="w-full sm:w-auto px-4 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-100 rounded-lg transition order-2 sm:order-1" onclick="document.getElementById('approval-modal-overlay').remove()" type="button">إلغاء والعودة للمراجعة</button><button class="w-full sm:w-auto px-5 py-2.5 text-xs font-bold text-white bg-primary hover:bg-primary-container rounded-lg shadow-sm transition flex items-center justify-center gap-2 order-1 sm:order-2" onclick="this.innerHTML='&lt;span class=\'material-symbols-outlined text-[18px] animate-spin\'&gt;progress_activity&lt;/span&gt;&lt;span&gt;جاري إرسال أمر الطباعة...&lt;/span&gt;'; setTimeout(function(){ document.getElementById('approval-modal-overlay').remove(); const b = document.getElementById('btn-approve'); if(b){ b.innerHTML='&lt;span class=\'material-symbols-outlined text-[18px]\'&gt;check_circle&lt;/span&gt;&lt;span&gt;تم الاعتماد والطباعة بنجاح&lt;/span&gt;'; b.className='px-4 py-2 text-xs font-semibold text-white bg-emerald-700 rounded-md shadow-xs flex items-center gap-2'; b.disabled=true; } }, 800);" type="button"><span class="material-symbols-outlined text-[18px]">print</span><span>تأكيد الاعتماد وإصدار أمر الطباعة الفوري</span></button></div></div></div></body></html>
