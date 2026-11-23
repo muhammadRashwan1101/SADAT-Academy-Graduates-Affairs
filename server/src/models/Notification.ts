@@ -36,3 +36,4 @@ const NotificationSchema = new Schema<INotificationDocument>(
 );
 
 export const Notification = mongoose.model<INotificationDocument>('Notification', NotificationSchema);
+

@@ -60,3 +60,4 @@ export const CertificateRequest = mongoose.model<ICertificateRequestDocument>(
   'CertificateRequest',
   CertificateRequestSchema
 );
+

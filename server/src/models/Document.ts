@@ -61,3 +61,4 @@ const DocumentSchema = new Schema<IDocumentRecord>(
 );
 
 export const DocumentRecord = mongoose.model<IDocumentRecord>('DocumentRecord', DocumentSchema);
+

@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import api from '../../services/api';
 import { GraduationCap, Lock, Mail, AlertCircle, ArrowLeft, CheckCircle2, ShieldCheck } from 'lucide-react';
+import Logo from "../../assets/logo.jpg"
 
 export const LoginPage: React.FC = () => {
   const navigate = useNavigate();
@@ -55,8 +56,8 @@ export const LoginPage: React.FC = () => {
     <div className="min-h-screen bg-slate-100 flex flex-col justify-center py-12 sm:px-6 lg:px-8 font-arabic">
       <div className="sm:mx-auto sm:w-full sm:max-w-md text-center">
         {/* Academy Branding Emblem */}
-        <div className="mx-auto w-16 h-16 rounded-2xl bg-sadat-navy flex items-center justify-center text-white shadow-lg mb-4 ring-4 ring-sadat-navy/10">
-          <GraduationCap className="w-9 h-9 text-amber-300" />
+        <div className="mx-auto w-32 h-32 rounded-full flex items-center justify-center text-white shadow-lg mb-4 ring-4 ring-sadat-navy/10">
+          <img alt="SADAT logo" src={Logo} className="object-contain rounded-full p-0 m-0"/>
         </div>
         <h2 className="text-2xl font-black text-sadat-navy tracking-tight">
           أكاديمية السادات للعلوم الإدارية
@@ -245,3 +246,4 @@ export const LoginPage: React.FC = () => {
     </div>
   );
 };
+

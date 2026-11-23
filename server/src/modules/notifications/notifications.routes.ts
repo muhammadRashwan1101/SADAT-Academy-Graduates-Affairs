@@ -12,3 +12,4 @@ router.patch('/:id/read', (req, res, next) => controller.markAsRead(req, res, ne
 router.patch('/read-all', (req, res, next) => controller.markAllAsRead(req, res, next));
 
 export default router;
+

@@ -15,3 +15,4 @@ export const config = {
   simulatePayments: process.env.SIMULATE_PAYMENTS === 'true',
   officialVerificationFeeEgp: parseInt(process.env.OFFICIAL_VERIFICATION_FEE_EGP || '350', 10),
 };
+

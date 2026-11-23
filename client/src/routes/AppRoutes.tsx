@@ -31,6 +31,7 @@ import { AdminCorrectionsPage } from '../features/admin/AdminCorrectionsPage';
 import { AdminVerificationsPage } from '../features/admin/AdminVerificationsPage';
 import { AdminAnalyticsPage } from '../features/admin/AdminAnalyticsPage';
 import { AdminUsersPage } from '../features/admin/AdminUsersPage';
+import { AdminDocumentReviewPage } from '../features/admin/AdminDocumentReviewPage';
 
 // Company
 import { CompanyDashboard } from '../features/company/CompanyDashboard';
@@ -86,6 +87,7 @@ export const AppRoutes: React.FC = () => {
           <Route path="/admin/verifications" element={<AdminVerificationsPage />} />
           <Route path="/admin/analytics" element={<AdminAnalyticsPage />} />
           <Route path="/admin/users" element={<AdminUsersPage />} />
+          <Route path="/admin/document-reviews" element={<AdminDocumentReviewPage />} />
         </Route>
       </Route>
 
@@ -103,3 +105,4 @@ export const AppRoutes: React.FC = () => {
     </Routes>
   );
 };
+

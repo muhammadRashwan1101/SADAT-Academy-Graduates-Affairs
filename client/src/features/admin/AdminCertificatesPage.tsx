@@ -259,3 +259,4 @@ export const AdminCertificatesPage: React.FC = () => {
     </div>
   );
 };
+

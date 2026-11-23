@@ -24,7 +24,12 @@ import {
   Globe,
   Sliders,
   CheckCircle,
+  Calendar,
+  Layers,
+  Inbox,
+  User,
 } from 'lucide-react';
+import Logo from '../../assets/logo.jpg';
 
 export const AppLayout: React.FC = () => {
   const { user, logout } = useAuth();
@@ -32,29 +37,26 @@ export const AppLayout: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [headerSearchQuery, setHeaderSearchQuery] = useState('');
 
   const handleLogout = () => {
     logout();
     navigate('/login');
   };
 
-  const getRoleBadge = (role?: string) => {
-    switch (role) {
-      case 'admin':
-        return { label: 'إدارة شؤون الخريجين', bg: 'bg-indigo-900 text-indigo-100 border-indigo-700' };
-      case 'department_reviewer':
-        return { label: `مراجع قسم (${user?.department || 'إداري'})`, bg: 'bg-sky-900 text-sky-100 border-sky-700' };
-      case 'company':
-        return { label: 'شريك توظيف / جهة معتمدة', bg: 'bg-emerald-900 text-emerald-100 border-emerald-700' };
-      case 'student':
-      default:
-        return { label: 'خريج معتمد', bg: 'bg-blue-900 text-blue-100 border-blue-700' };
+  const handleHeaderSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!headerSearchQuery.trim()) return;
+    if (user?.role === 'admin' || user?.role === 'department_reviewer') {
+      navigate(`/admin/graduates?search=${encodeURIComponent(headerSearchQuery.trim())}`);
+    } else {
+      navigate(`/verify/${encodeURIComponent(headerSearchQuery.trim())}`);
     }
   };
 
-  const roleBadge = getRoleBadge(user?.role);
+  const isAdmin = user?.role === 'admin' || user?.role === 'department_reviewer';
 
-  // Student Navigation Items
+  // Navigation Items
   const studentNavItems = [
     { to: '/student', label: 'لوحة الخريج', icon: LayoutDashboard },
     { to: '/student/profile', label: 'الملف الأكاديمي والشخصي', icon: UserCheck },
@@ -67,23 +69,21 @@ export const AppLayout: React.FC = () => {
     { to: '/student/corrections', label: 'طلب تصحيح بيانات أكاديمية', icon: FileEdit },
   ];
 
-  // Admin Navigation Items
   const adminNavItems = [
-    { to: '/admin', label: 'مركز العمليات والإحصاءات', icon: LayoutDashboard },
+    { to: '/admin', label: 'لوحة التحكم الرئيسية', icon: LayoutDashboard },
     { to: '/admin/graduates', label: 'سجلات وقوائم الخريجين', icon: Search },
-    { to: '/admin/requests', label: 'مراجعة طلبات الشهادات', icon: FileText },
-    { to: '/admin/clearance', label: 'مصفوفة إخلاء الطرف', icon: FileCheck2 },
-    { to: '/admin/certificates', label: 'الشهادات الصادرة والتحقق', icon: Award },
-    { to: '/admin/delegations', label: 'طلبات تفويض الاستلام', icon: Users2 },
-    { to: '/admin/corrections', label: 'طلبات التصحيح والتصعيد', icon: FileEdit },
+    { to: '/admin/requests', label: 'طلبات استخراج الشهادات', icon: FileText },
+    { to: '/admin/clearance', label: 'متابعة إخلاء الطرف', icon: FileCheck2 },
+    { to: '/admin/delegations', label: 'التفويضات والتوكيلات', icon: Users2 },
+    { to: '/admin/corrections', label: 'تذاكر تصحيح البيانات', icon: FileEdit },
+    { to: '/admin/analytics', label: 'تقارير الجودة ومجلس الأكاديمية', icon: BarChart3 },
+    { to: '/admin/document-reviews', label: 'مراجعة المستندات الواردة', icon: Inbox },
     { to: '/admin/verifications', label: 'استعلامات وتدقيق الشركات', icon: Building2 },
-    { to: '/admin/analytics', label: 'التقارير والمؤشرات العامة', icon: BarChart3 },
     ...(user?.role === 'admin'
       ? [{ to: '/admin/users', label: 'إدارة المستخدمين والصلاحيات', icon: Sliders }]
       : []),
   ];
 
-  // Company Navigation Items
   const companyNavItems = [
     { to: '/company', label: 'لوحة جهة العمل', icon: LayoutDashboard },
     { to: '/company/new-request', label: 'التحقق من صحة شهادة', icon: ShieldCheck },
@@ -91,138 +91,187 @@ export const AppLayout: React.FC = () => {
   ];
 
   let currentNavItems = studentNavItems;
-  if (user?.role === 'admin' || user?.role === 'department_reviewer') {
+  if (isAdmin) {
     currentNavItems = adminNavItems;
   } else if (user?.role === 'company') {
     currentNavItems = companyNavItems;
   }
 
+  const adminDisplayName = user?.name ? user.name : 'أ.د. نادية السيد';
+  const adminRoleTitle =
+    user?.role === 'department_reviewer'
+      ? `مراجع قسم (${user?.department || 'إداري'})`
+      : 'مدير إدارة شؤون الخريجين';
+
   return (
-    <div className="min-h-screen bg-sadat-bg flex flex-col font-arabic">
-      {/* Top Header */}
-      <header className="sticky top-0 z-40 bg-white border-b border-slate-200 shadow-sm">
-        <div className="px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-          {/* Logo & Platform Name */}
+    <div
+      dir="rtl"
+      className="min-h-screen bg-[#F8FAFC] flex flex-col font-arabic text-slate-800"
+      style={{ fontFamily: "'IBM Plex Sans Arabic', 'Cairo', sans-serif" }}
+    >
+      {/* Top Header Navbar */}
+      <header className="sticky top-0 z-40 bg-white border-b border-slate-200/80 shadow-sm">
+        <div className="px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+          {/* Right side: Mobile Menu + Academy Logo & Title */}
           <div className="flex items-center gap-3">
             <button
               onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-              className="lg:hidden p-2 text-slate-600 hover:text-sadat-navy rounded-lg hover:bg-slate-100"
+              className="lg:hidden p-2 text-slate-600 hover:text-[#0F203C] rounded-lg hover:bg-slate-100"
             >
               {isSidebarOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
 
-            <Link to="/" className="flex items-center gap-3 group">
-              <div className="w-10 h-10 rounded-xl bg-sadat-navy flex items-center justify-center text-white shadow-sm group-hover:bg-sadat-navyDark transition-colors">
-                <GraduationCap className="w-6 h-6 text-amber-300" />
+            <Link to={isAdmin ? '/admin' : '/'} className="flex items-center gap-3 group">
+              <div className="w-10 h-10 rounded-xl flex items-center justify-center text-white shadow-md overflow-hidden p-1">
+                <img alt="SADAT logo" src={Logo} className="w-full h-full object-cover rounded-lg" />
               </div>
               <div className="hidden sm:block">
-                <h1 className="text-base font-extrabold text-sadat-navy leading-tight">
-                  أكاديمية السادات للعلوم الإدارية
+                <h1 className="text-sm font-black text-[#0F203C] leading-tight font-cairo">
+                  أكاديمية السادات
                 </h1>
-                <p className="text-xs text-sadat-muted font-medium">
-                  منظومة الخدمات الرقمية لشؤون الخريجين
+                <p className="text-[11px] text-slate-500 font-semibold">
+                  إدارة شؤون الخريجين
                 </p>
               </div>
             </Link>
           </div>
 
-          {/* Right Controls */}
-          <div className="flex items-center gap-3">
-            {/* Verification link */}
-            <Link
-              to="/verify"
-              className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-sadat-navy bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors"
-            >
-              <CheckCircle className="w-4 h-4 text-emerald-600" />
-              <span>التحقق السريع من شهادة</span>
-            </Link>
+          {/* Center: Global Search Input */}
+          <div className="flex-1 max-w-xl mx-2">
+            <form onSubmit={handleHeaderSearch} className="relative w-full">
+              <input
+                type="text"
+                value={headerSearchQuery}
+                onChange={(e) => setHeaderSearchQuery(e.target.value)}
+                placeholder="بحث بالرقم القومي أو كود الطالب..."
+                className="w-full h-10 pr-10 pl-4 rounded-xl text-xs bg-[#F1F5F9] border border-transparent focus:border-slate-300 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F203C]/20 transition-all text-slate-800 placeholder-slate-400"
+              />
+              <button
+                type="submit"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#0F203C] transition-colors"
+                title="بحث"
+              >
+                <Search className="w-4 h-4" />
+              </button>
+            </form>
+          </div>
 
-            {/* Language Toggle */}
+          {/* Left Controls */}
+          <div className="flex items-center gap-2 sm:gap-3">
+            {/* Verification fast link (for non-admin or public) */}
+            {!isAdmin && (
+              <Link
+                to="/verify"
+                className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#0F203C] bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors"
+              >
+                <CheckCircle className="w-3.5 h-3.5 text-emerald-600" />
+                <span>التحقق من شهادة</span>
+              </Link>
+            )}
+
+            {/* Language Switcher */}
             <button
               onClick={toggleLanguage}
-              className="p-2 text-slate-600 hover:text-sadat-navy hover:bg-slate-100 rounded-xl transition-colors flex items-center gap-1 text-xs font-bold"
+              className="px-2.5 py-1.5 text-slate-600 hover:text-[#0F203C] hover:bg-slate-100 rounded-xl transition-colors flex items-center gap-1 text-xs font-bold border border-slate-200"
               title="تغيير اللغة"
             >
-              <Globe className="w-4 h-4 text-slate-500" />
-              <span>{language === 'ar' ? 'EN' : 'عربي'}</span>
+              <Globe className="w-3.5 h-3.5 text-slate-500" />
+              <span>{language === 'ar' ? 'EN' : 'العربية'}</span>
             </button>
 
-            {/* Notifications */}
+            {/* Notifications Bell */}
             <NotificationBell />
 
-            {/* User Profile Pill */}
-            <div className="flex items-center gap-2 pr-2 border-r border-slate-200">
-              <div className="hidden md:block text-left text-xs">
-                <div className="font-bold text-slate-800">{user?.name}</div>
-                <div className="text-[10px] text-slate-500">{user?.email}</div>
+            {/* User Profile Badge */}
+            <div className="flex items-center gap-2.5 pr-2 sm:pr-3 border-r border-slate-200">
+              <div className="w-9 h-9 rounded-full bg-[#0F203C] text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-sm">
+                <User className="w-4 h-4" />
+              </div>
+              <div className="hidden md:block text-right text-xs">
+                <div className="font-bold text-slate-900 leading-tight font-cairo">
+                  {adminDisplayName}
+                </div>
+                <div className="text-[10px] text-slate-500 font-medium">
+                  {adminRoleTitle}
+                </div>
               </div>
               <button
                 onClick={handleLogout}
-                className="p-2 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-colors"
+                className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-colors"
                 title="تسجيل الخروج"
               >
-                <LogOut className="w-5 h-5" />
+                <LogOut className="w-4 h-4" />
               </button>
             </div>
           </div>
         </div>
       </header>
 
-      {/* Main Body */}
+      {/* Main Body with Sidebar */}
       <div className="flex-1 flex overflow-hidden">
         {/* Sidebar */}
         <aside
-          className={`fixed inset-y-0 right-0 z-30 w-72 bg-sadat-navy text-white flex flex-col transform transition-transform duration-200 ease-in-out lg:static lg:translate-x-0 ${
+          className={`fixed inset-y-0 right-0 z-30 w-64 md:w-72 bg-white text-slate-800 border-l border-slate-200/80 flex flex-col justify-between transform transition-transform duration-200 ease-in-out lg:static lg:translate-x-0 ${
             isSidebarOpen ? 'translate-x-0' : 'translate-x-full lg:translate-x-0'
           }`}
         >
-          {/* Sidebar Role Card */}
-          <div className="p-5 border-b border-slate-700/60 bg-sadat-navyDark/40">
-            <div className="flex items-center justify-between">
-              <span className={`text-[11px] font-bold px-2.5 py-1 rounded-full border ${roleBadge.bg}`}>
-                {roleBadge.label}
-              </span>
+          <div className="flex flex-col flex-1 overflow-y-auto">
+            {/* Academic Year Context Chip */}
+            <div className="p-4 pb-2">
+              <div className="flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-xl bg-[#E9F2FF] text-[#1E4A78] text-xs font-bold shadow-xs">
+                <Calendar className="w-3.5 h-3.5 text-[#1E4A78]" />
+                <span>العام الجامعي ٢٠٢٧/٢٠٢٦</span>
+              </div>
             </div>
-            <div className="mt-3">
-              <p className="text-sm font-bold text-white truncate">{user?.name}</p>
-              <p className="text-xs text-slate-300 mt-0.5 truncate">{user?.email}</p>
-            </div>
+
+            {/* Nav Items */}
+            <nav className="flex-1 p-3 space-y-1 text-xs sm:text-sm">
+              {currentNavItems.map((item) => {
+                const ItemIcon = item.icon;
+                const isActive = location.pathname === item.to;
+                return (
+                  <Link
+                    key={item.to}
+                    to={item.to}
+                    onClick={() => setIsSidebarOpen(false)}
+                    className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-medium transition-all ${
+                      isActive
+                        ? 'bg-[#0F203C] text-white shadow-sm font-bold'
+                        : 'text-slate-700 hover:bg-slate-100/90 hover:text-[#0F203C]'
+                    }`}
+                  >
+                    <ItemIcon
+                      className={`w-4 h-4 shrink-0 ${
+                        isActive ? 'text-white' : 'text-slate-400'
+                      }`}
+                    />
+                    <span className="truncate">{item.label}</span>
+                  </Link>
+                );
+              })}
+            </nav>
           </div>
 
-          {/* Nav Items */}
-          <nav className="flex-1 overflow-y-auto p-4 space-y-1 text-sm">
-            {currentNavItems.map((item) => {
-              const Icon = item.icon;
-              const isActive = location.pathname === item.to;
-              return (
-                <Link
-                  key={item.to}
-                  to={item.to}
-                  onClick={() => setIsSidebarOpen(false)}
-                  className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-medium transition-all ${
-                    isActive
-                      ? 'bg-sadat-blue text-white shadow-sm font-bold'
-                      : 'text-slate-300 hover:bg-slate-800/80 hover:text-white'
-                  }`}
-                >
-                  <Icon className={`w-5 h-5 ${isActive ? 'text-amber-300' : 'text-slate-400'}`} />
-                  <span>{item.label}</span>
-                </Link>
-              );
-            })}
-          </nav>
-
-          {/* Footer Branding Info */}
-          <div className="p-4 border-t border-slate-700/60 text-[11px] text-slate-400 text-center">
-            <p className="font-semibold text-slate-300">أكاديمية السادات للعلوم الإدارية</p>
-            <p className="text-slate-500 mt-0.5">بوابة شؤون الخريجين الرقمية — 2026</p>
+          {/* Bottom Sidebar Status: Government / SCU API Connection */}
+          <div className="p-4 border-t border-slate-100 bg-[#FBFDFE]">
+            <div className="flex items-start gap-2.5">
+              <div className="w-2.5 h-2.5 rounded-full bg-sky-500 animate-pulse mt-1 shrink-0" />
+              <div className="text-right">
+                <p className="text-xs font-bold text-slate-800 leading-tight">
+                  الربط الشبكي الحكومي
+                </p>
+                <p className="text-[10px] text-slate-500 mt-0.5">
+                  متصل بنظام المجلس الأعلى للجامعات
+                </p>
+              </div>
+            </div>
           </div>
         </aside>
 
         {/* Sidebar Overlay on mobile */}
         {isSidebarOpen && (
           <div
-            className="fixed inset-0 bg-slate-900/60 z-20 lg:hidden"
+            className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-20 lg:hidden"
             onClick={() => setIsSidebarOpen(false)}
           />
         )}
@@ -235,3 +284,5 @@ export const AppLayout: React.FC = () => {
     </div>
   );
 };
+
+

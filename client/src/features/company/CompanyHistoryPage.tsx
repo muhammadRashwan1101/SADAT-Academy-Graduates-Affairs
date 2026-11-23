@@ -207,3 +207,4 @@ export const CompanyHistoryPage: React.FC = () => {
     </div>
   );
 };
+

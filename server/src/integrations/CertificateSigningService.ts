@@ -68,3 +68,4 @@ export class VisualDigitalSignatureService implements ICertificateSigningService
     return calculatedHash === expectedHash;
   }
 }
+

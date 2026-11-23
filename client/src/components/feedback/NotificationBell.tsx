@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { Bell, CheckCheck, Info, CheckCircle2, AlertTriangle, AlertCircle } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { Bell, CheckCheck, Info, CheckCircle2, AlertTriangle, AlertCircle, ExternalLink } from 'lucide-react';
 import api from '../../services/api';
 
 export const NotificationBell: React.FC = () => {
+  const navigate = useNavigate();
   const [isOpen, setIsOpen] = useState(false);
   const [notifications, setNotifications] = useState<any[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -36,6 +38,32 @@ export const NotificationBell: React.FC = () => {
       setNotifications((prev) => prev.map((n) => ({ ...n, readAt: new Date() })));
     } catch (err) {
       console.error(err);
+    }
+  };
+
+  const handleNotificationClick = async (n: any) => {
+    try {
+      if (!n.readAt) {
+        await api.patch(`/notifications/${n._id}/read`);
+        setNotifications((prev) =>
+          prev.map((item) => (item._id === n._id ? { ...item, readAt: new Date() } : item))
+        );
+        setUnreadCount((c) => Math.max(0, c - 1));
+      }
+    } catch (err) {
+      console.error('Failed to mark notification as read:', err);
+    }
+
+    setIsOpen(false);
+
+    if (n.link) {
+      navigate(n.link);
+    } else if (n.relatedEntity?.entityType === 'DocumentRecord') {
+      navigate('/admin/document-reviews');
+    } else if (n.relatedEntity?.entityType === 'Clearance') {
+      navigate('/admin/clearance');
+    } else if (n.relatedEntity?.entityType === 'CertificateRequest') {
+      navigate('/admin/requests');
     }
   };
 
@@ -73,7 +101,7 @@ export const NotificationBell: React.FC = () => {
       {isOpen && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setIsOpen(false)} />
-          <div className="absolute left-0 sm:left-auto sm:right-0 mt-2 w-80 sm:w-96 bg-white rounded-2xl shadow-2xl border border-slate-200 z-50 overflow-hidden text-right">
+          <div className="absolute -right-80 sm:-right-80 mt-2 w-80 sm:w-96 bg-white rounded-2xl shadow-2xl border border-slate-200 z-50 overflow-hidden text-right">
             <div className="flex items-center justify-between px-4 py-3 bg-slate-50 border-b border-slate-100">
               <span className="font-bold text-sm text-sadat-navy">الإشعارات والتنبيهات</span>
               {unreadCount > 0 && (
@@ -96,22 +124,34 @@ export const NotificationBell: React.FC = () => {
                 notifications.map((n) => (
                   <div
                     key={n._id}
-                    className={`p-3.5 text-xs transition-colors flex gap-2.5 ${
-                      !n.readAt ? 'bg-blue-50/40' : 'bg-white'
+                    onClick={() => handleNotificationClick(n)}
+                    className={`p-3.5 text-xs transition-colors flex gap-2.5 cursor-pointer hover:bg-slate-50 ${
+                      !n.readAt ? 'bg-blue-50/50 font-medium' : 'bg-white'
                     }`}
                   >
                     {getIcon(n.type)}
                     <div className="space-y-1 flex-1">
-                      <p className="font-semibold text-slate-800">{n.title}</p>
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="font-semibold text-slate-800">{n.title}</p>
+                        {!n.readAt && (
+                          <span className="w-2 h-2 rounded-full bg-blue-600 shrink-0" />
+                        )}
+                      </div>
                       <p className="text-slate-600 leading-relaxed">{n.message}</p>
-                      <span className="text-[10px] text-slate-400 block">
-                        {new Date(n.createdAt).toLocaleDateString('ar-EG', {
-                          day: 'numeric',
-                          month: 'short',
-                          hour: '2-digit',
-                          minute: '2-digit',
-                        })}
-                      </span>
+                      <div className="flex items-center justify-between pt-0.5">
+                        <span className="text-[10px] text-slate-400 block">
+                          {new Date(n.createdAt).toLocaleDateString('ar-EG', {
+                            day: 'numeric',
+                            month: 'short',
+                            hour: '2-digit',
+                            minute: '2-digit',
+                          })}
+                        </span>
+                        <span className="text-[10px] text-sadat-blue hover:underline font-semibold flex items-center gap-0.5">
+                          <span>انتقال</span>
+                          <ExternalLink className="w-2.5 h-2.5" />
+                        </span>
+                      </div>
                     </div>
                   </div>
                 ))
@@ -123,3 +163,4 @@ export const NotificationBell: React.FC = () => {
     </div>
   );
 };
+

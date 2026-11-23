@@ -42,3 +42,4 @@ router.get('/requests/:id', (req, res, next) => controller.getRequestById(req, r
 router.get('/:id', (req, res, next) => controller.getCertificateById(req, res, next));
 
 export default router;
+

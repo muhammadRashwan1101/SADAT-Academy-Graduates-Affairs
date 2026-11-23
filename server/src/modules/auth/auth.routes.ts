@@ -11,3 +11,4 @@ router.post('/login', authLimiter, validate(loginSchema), (req, res, next) => co
 router.get('/me', authenticate, (req, res, next) => controller.me(req, res, next));
 
 export default router;
+

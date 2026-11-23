@@ -1,4 +1,5 @@
 node_modules/
+stitch_sadat_academy_graduate_services_platform/
 dist/
 build/
 .env
@@ -8,3 +9,4 @@ uploads/*
 *.log
 .DS_Store
 Thumbs.db
+

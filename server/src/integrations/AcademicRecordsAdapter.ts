@@ -103,3 +103,4 @@ export class MockAcademicRecordsAdapter implements IAcademicRecordsAdapter {
     return { eligible: true };
   }
 }
+

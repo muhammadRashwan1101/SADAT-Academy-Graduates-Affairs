@@ -21,3 +21,4 @@ export const verificationLimiter = rateLimit({
     message: 'تم تجاوز الحد المسموح للاستعلام عن الشهادات مؤقتاً.',
   },
 });
+

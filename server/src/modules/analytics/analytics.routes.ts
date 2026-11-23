@@ -6,8 +6,10 @@ const router = Router();
 const controller = new AnalyticsController();
 
 router.use(authenticate);
-router.get('/metrics', requireRoles('admin', 'department_reviewer'), (req, res, next) =>
-  controller.getDashboardMetrics(req, res, next)
+router.get(
+  '/metrics',
+  requireRoles('admin', 'department_reviewer'),
+  (req, res, next) => controller.getDashboardMetrics(req, res, next)
 );
 
 export default router;

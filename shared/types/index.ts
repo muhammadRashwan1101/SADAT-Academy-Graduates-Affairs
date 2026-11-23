@@ -77,7 +77,31 @@ export type VerificationPaymentStatus =
   | 'pending'
   | 'completed'
   | 'waived'
-  | 'failed';
+  | 'failed'
+  | 'contract_allowance';
+
+export type InstitutionalContractStatus =
+  | 'none'
+  | 'pending_approval'
+  | 'active'
+  | 'suspended'
+  | 'expired';
+
+export interface ICompanyContract {
+  contractNumber: string;
+  status: InstitutionalContractStatus;
+  planName?: string;
+  startDate?: string | Date;
+  endDate?: string | Date;
+  totalAllowance: number;
+  usedAllowance: number;
+  discountedFeePerCheck?: number;
+  requestedQuota?: number;
+  notes?: string;
+  approvedBy?: string;
+  approvedAt?: string | Date;
+  requestedAt?: string | Date;
+}
 
 export type CompanyVerificationStatus =
   | 'pending_payment'
@@ -153,3 +177,4 @@ export interface ICertificateVerificationResult {
   isAuthentic: boolean;
   notes?: string;
 }
+

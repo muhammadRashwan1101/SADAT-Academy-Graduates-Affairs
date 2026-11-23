@@ -57,3 +57,4 @@ const ClearanceSchema = new Schema<IClearanceDocument>(
 );
 
 export const Clearance = mongoose.model<IClearanceDocument>('Clearance', ClearanceSchema);
+

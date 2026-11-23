@@ -10,6 +10,7 @@ export interface IVerificationRequestDocument extends Document {
   feeAmount: number;
   paymentStatus: VerificationPaymentStatus;
   paymentId?: mongoose.Types.ObjectId;
+  contractNumber?: string;
   verificationStatus: CompanyVerificationStatus;
   resultSnapshot?: ICertificateVerificationResult;
   reviewedBy?: mongoose.Types.ObjectId;
@@ -29,11 +30,12 @@ const VerificationRequestSchema = new Schema<IVerificationRequestDocument>(
     feeAmount: { type: Number, required: true, default: 350 },
     paymentStatus: {
       type: String,
-      enum: ['pending', 'completed', 'waived', 'failed'],
+      enum: ['pending', 'completed', 'waived', 'failed', 'contract_allowance'],
       default: 'pending',
       index: true,
     },
     paymentId: { type: Schema.Types.ObjectId, ref: 'Payment' },
+    contractNumber: { type: String, trim: true },
     verificationStatus: {
       type: String,
       enum: ['pending_payment', 'in_review', 'verified', 'not_found', 'revoked', 'superseded'],

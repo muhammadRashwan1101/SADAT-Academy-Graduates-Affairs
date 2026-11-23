@@ -67,3 +67,4 @@ export const requireClearanceReviewer = (departmentParamKey = 'department') => {
     return next(new ForbiddenError('غير مصرح لك بمراجعة طلبات إخلاء الطرف'));
   };
 };
+

@@ -53,3 +53,4 @@ const GraduateSchema = new Schema<IGraduateDocument>(
 );
 
 export const Graduate = mongoose.model<IGraduateDocument>('Graduate', GraduateSchema);
+

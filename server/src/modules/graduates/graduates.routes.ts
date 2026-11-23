@@ -14,3 +14,4 @@ router.get('/:id', requireRoles('admin', 'department_reviewer'), (req, res, next
 router.patch('/:id/contact', validate(updateContactSchema), (req, res, next) => controller.updateContact(req, res, next));
 
 export default router;
+

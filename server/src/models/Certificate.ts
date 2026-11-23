@@ -109,3 +109,4 @@ const CertificateSchema = new Schema<ICertificateDocument>(
 );
 
 export const Certificate = mongoose.model<ICertificateDocument>('Certificate', CertificateSchema);
+

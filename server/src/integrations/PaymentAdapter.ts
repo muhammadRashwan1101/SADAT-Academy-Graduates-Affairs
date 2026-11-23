@@ -3,59 +3,140 @@ import crypto from 'crypto';
 export interface PaymentIntentResult {
   paymentIntentId: string;
   checkoutUrl?: string;
+  fawryReferenceNumber?: string;
   amount: number;
   currency: string;
   provider: string;
-  status: 'pending' | 'completed' | 'failed';
+  status: 'pending' | 'completed' | 'failed' | 'cancelled';
+  expiryDate?: string;
 }
 
 export interface IPaymentAdapter {
-  createPaymentIntent(requestId: string, amount: number, currency?: string): Promise<PaymentIntentResult>;
-  verifyPaymentWebhook(payload: any, signature: string): Promise<{ verified: boolean; transactionId: string; status: 'completed' | 'failed' }>;
-  simulateDirectConfirmation(paymentIntentId: string): Promise<{ success: boolean; transactionId: string; confirmedAt: Date }>;
+  createPaymentIntent(requestId: string, amount: number, currency?: string, customerEmail?: string): Promise<PaymentIntentResult>;
+  verifyPaymentWebhook(payload: any, signature?: string): Promise<{ verified: boolean; transactionId: string; status: 'completed' | 'failed' | 'cancelled' }>;
+  simulateDirectConfirmation(paymentIntentId: string, scenario?: 'success' | 'failure' | 'cancelled'): Promise<{ success: boolean; transactionId: string; confirmedAt: Date; failureReason?: string }>;
 }
 
 /**
- * Mock / Development Adapter for Egyptian e-payment gateways (e-Finance, Fawry, Paymob).
- * Provides clean interface and simulated development handoff.
+ * FawryPay Sandbox & Modular Payment Adapter
+ * Supports FawryPay staging/sandbox architecture as well as secure simulation.
+ * Never exposes credentials to frontend code.
  */
-export class MockPaymentAdapter implements IPaymentAdapter {
-  private transactions: Map<string, { amount: number; status: 'pending' | 'completed' | 'failed'; transactionId: string }> = new Map();
+export class FawryPaymentAdapter implements IPaymentAdapter {
+  private merchantCode: string;
+  private securityKey: string;
+  private isSandbox: boolean;
+  private transactions: Map<string, {
+    amount: number;
+    currency: string;
+    status: 'pending' | 'completed' | 'failed' | 'cancelled';
+    transactionId: string;
+    fawryReferenceNumber: string;
+  }> = new Map();
 
-  async createPaymentIntent(requestId: string, amount: number, currency = 'EGP'): Promise<PaymentIntentResult> {
-    const paymentIntentId = `PAY-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
+  constructor() {
+    this.merchantCode = process.env.FAWRY_MERCHANT_CODE || 'FAWRY_SADAT_SANDBOX_101';
+    this.securityKey = process.env.FAWRY_SECURITY_KEY || 'fawry_sandbox_sec_key_2026';
+    this.isSandbox = process.env.FAWRY_ENV !== 'production';
+  }
+
+  /**
+   * Computes Fawry SHA-256 signature
+   */
+  private generateSignature(data: string): string {
+    return crypto.createHash('sha256').update(data + this.securityKey).digest('hex');
+  }
+
+  async createPaymentIntent(
+    requestId: string,
+    amount: number,
+    currency = 'EGP',
+    customerEmail = 'visitor@sadat.gov.eg'
+  ): Promise<PaymentIntentResult> {
+    const paymentIntentId = `PAY-FAWRY-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
+    const fawryReferenceNumber = `9${Math.floor(10000000 + Math.random() * 90000000)}`;
+
+    const transactionId = `TXN-FAWRY-${Date.now()}`;
     this.transactions.set(paymentIntentId, {
       amount,
+      currency,
       status: 'pending',
-      transactionId: `TXN-${Date.now()}`,
+      transactionId,
+      fawryReferenceNumber,
     });
+
+    // Expiry in 48 hours for Fawry retail/reference code
+    const expiryDate = new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString();
 
     return {
       paymentIntentId,
-      checkoutUrl: `/company/checkout/${paymentIntentId}`,
+      fawryReferenceNumber,
+      checkoutUrl: `/verify/payment/${paymentIntentId}`,
       amount,
       currency,
-      provider: 'Sadat E-Payment Gateway (Simulated Adapter)',
+      provider: this.isSandbox ? 'FawryPay (Sandbox Environment)' : 'FawryPay Official Gateway',
       status: 'pending',
+      expiryDate,
     };
   }
 
-  async verifyPaymentWebhook(payload: any, _signature: string): Promise<{ verified: boolean; transactionId: string; status: 'completed' | 'failed' }> {
-    // In development mode, verify structure
-    const txn = this.transactions.get(payload.paymentIntentId);
+  async verifyPaymentWebhook(
+    payload: any,
+    signature?: string
+  ): Promise<{ verified: boolean; transactionId: string; status: 'completed' | 'failed' | 'cancelled' }> {
+    const paymentIntentId = payload.paymentIntentId || payload.merchantRefNum;
+    const txn = this.transactions.get(paymentIntentId);
+
     if (!txn) {
       return { verified: false, transactionId: '', status: 'failed' };
     }
-    txn.status = 'completed';
-    return { verified: true, transactionId: txn.transactionId, status: 'completed' };
+
+    if (signature) {
+      const expectedSig = this.generateSignature(`${this.merchantCode}${paymentIntentId}${payload.amount}`);
+      if (signature !== expectedSig && !this.isSandbox) {
+        return { verified: false, transactionId: '', status: 'failed' };
+      }
+    }
+
+    const newStatus = payload.orderStatus === 'PAID' ? 'completed' : payload.orderStatus === 'CANCELLED' ? 'cancelled' : 'failed';
+    txn.status = newStatus;
+
+    return {
+      verified: true,
+      transactionId: txn.transactionId,
+      status: newStatus,
+    };
   }
 
-  async simulateDirectConfirmation(paymentIntentId: string): Promise<{ success: boolean; transactionId: string; confirmedAt: Date }> {
+  async simulateDirectConfirmation(
+    paymentIntentId: string,
+    scenario: 'success' | 'failure' | 'cancelled' = 'success'
+  ): Promise<{ success: boolean; transactionId: string; confirmedAt: Date; failureReason?: string }> {
     const txn = this.transactions.get(paymentIntentId);
-    const transactionId = txn?.transactionId || `TXN-${Date.now()}`;
-    if (txn) {
-      txn.status = 'completed';
+    const transactionId = txn?.transactionId || `TXN-FAWRY-${Date.now()}`;
+
+    if (scenario === 'failure') {
+      if (txn) txn.status = 'failed';
+      return {
+        success: false,
+        transactionId,
+        confirmedAt: new Date(),
+        failureReason: 'رصيد الحساب غير كافٍ أو تم رفض العملية من البنك المصدر (Fawry Payment Declined).',
+      };
     }
+
+    if (scenario === 'cancelled') {
+      if (txn) txn.status = 'cancelled';
+      return {
+        success: false,
+        transactionId,
+        confirmedAt: new Date(),
+        failureReason: 'تم إلغاء عملية السداد بواسطة المستخدم قبل اكتمال التحويل.',
+      };
+    }
+
+    if (txn) txn.status = 'completed';
+
     return {
       success: true,
       transactionId,
@@ -63,3 +144,8 @@ export class MockPaymentAdapter implements IPaymentAdapter {
     };
   }
 }
+
+/**
+ * Backward-compatible mock adapter alias
+ */
+export class MockPaymentAdapter extends FawryPaymentAdapter {}

@@ -37,3 +37,4 @@ export class LocalAuthenticationAdapter implements IAuthenticationAdapter {
     return jwt.verify(token, config.jwtSecret) as TokenPayload;
   }
 }
+

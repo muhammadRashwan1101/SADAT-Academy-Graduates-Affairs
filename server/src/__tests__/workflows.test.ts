@@ -308,4 +308,359 @@ describe('Sadat Academy Graduates Affairs Platform — Core Workflows Integratio
       expect(res.body.data.departmentBreakdown.finance).toBeDefined();
     });
   });
+
+  // WORKFLOW K: Document Review, Clearance Synchronization & Date Filtering
+  describe('Workflow K: Document Reviews, Clearance Synchronization & KPI Date Filtering', () => {
+    let uploadedDocId = '';
+    let saraClearanceId = '';
+
+    it('Scenario A: should allow student to upload document, notify admins, and show in pending list', async () => {
+      // 1. Student uploads document
+      const uploadRes = await request(app)
+        .post('/api/documents/upload')
+        .set('Authorization', `Bearer ${studentSaraToken}`)
+        .field('documentType', 'clearance_receipt')
+        .field('title', 'إيصال سداد الرسوم المالية')
+        .attach('file', Buffer.from('%PDF-1.4 test dummy pdf content'), 'finance_receipt.pdf');
+
+      expect(uploadRes.status).toBe(201);
+      expect(uploadRes.body.success).toBe(true);
+      expect(uploadRes.body.data.reviewStatus).toBe('pending');
+      uploadedDocId = uploadRes.body.data._id;
+
+      // 2. Admin receives notification for the new document
+      const notifRes = await request(app)
+        .get('/api/notifications')
+        .set('Authorization', `Bearer ${adminToken}`);
+
+      expect(notifRes.status).toBe(200);
+      const docNotif = notifRes.body.data.notifications.find(
+        (n: any) => n.relatedEntity?.entityId === uploadedDocId
+      );
+      expect(docNotif).toBeDefined();
+      expect(docNotif.title).toContain('مستند جديد يتطلب المراجعة');
+
+      // 3. Document appears in admin pending review list with graduate details
+      const pendingRes = await request(app)
+        .get('/api/documents/admin/pending?status=pending')
+        .set('Authorization', `Bearer ${adminToken}`);
+
+      expect(pendingRes.status).toBe(200);
+      expect(pendingRes.body.data.documents.length).toBeGreaterThan(0);
+      const found = pendingRes.body.data.documents.find((d: any) => d._id === uploadedDocId);
+      expect(found).toBeDefined();
+      expect(found.graduate).toBeDefined();
+      expect(found.graduate.studentId).toBe('STD-2024-002');
+      saraClearanceId = found.graduate.clearanceId;
+    });
+
+    it('Scenario B: should approve document and automatically synchronize clearance matrix', async () => {
+      // Verify initial clearance state has finance pending/unapproved
+      const initialClearanceRes = await request(app)
+        .get('/api/clearance/my')
+        .set('Authorization', `Bearer ${studentSaraToken}`);
+      const initialFinanceStage = initialClearanceRes.body.data.clearance.stages.find(
+        (s: any) => s.department === 'finance'
+      );
+      expect(initialFinanceStage.status).not.toBe('approved');
+
+      // Admin reviews and approves document WITH automatic clearance update
+      const reviewRes = await request(app)
+        .patch(`/api/documents/${uploadedDocId}/review-with-clearance`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          status: 'approved',
+          comment: 'تم التحقق من إيصال السداد البنكي واعتماده رسمياً',
+          clearanceDept: 'finance',
+          clearanceId: saraClearanceId,
+        });
+
+      expect(reviewRes.status).toBe(200);
+      expect(reviewRes.body.success).toBe(true);
+      expect(reviewRes.body.data.document.reviewStatus).toBe('approved');
+      expect(reviewRes.body.data.clearance).toBeDefined();
+
+      // Verify that finance clearance stage is now automatically approved
+      const updatedClearanceRes = await request(app)
+        .get('/api/clearance/my')
+        .set('Authorization', `Bearer ${studentSaraToken}`);
+      const updatedFinanceStage = updatedClearanceRes.body.data.clearance.stages.find(
+        (s: any) => s.department === 'finance'
+      );
+      expect(updatedFinanceStage.status).toBe('approved');
+      expect(updatedFinanceStage.comments).toContain('تمت الموافقة تلقائياً بعد اعتماد المستند');
+
+      // Verify student received approval notification
+      const studentNotifRes = await request(app)
+        .get('/api/notifications')
+        .set('Authorization', `Bearer ${studentSaraToken}`);
+      const approvalNotif = studentNotifRes.body.data.notifications.find(
+        (n: any) => n.relatedEntity?.entityId === uploadedDocId
+      );
+      expect(approvalNotif).toBeDefined();
+      expect(approvalNotif.type).toBe('success');
+    });
+
+    it('Scenario C: should reject document or request correction with comment and notify student', async () => {
+      // 1. Upload another document to test rejection
+      const uploadRes = await request(app)
+        .post('/api/documents/upload')
+        .set('Authorization', `Bearer ${studentSaraToken}`)
+        .field('documentType', 'military_service')
+        .field('title', 'شهادة أداء الخدمة العسكرية غير الواضحة')
+        .attach('file', Buffer.from('dummy image content'), 'military.jpg');
+
+      const docToRejectId = uploadRes.body.data._id;
+
+      // 2. Reject requiring comment
+      const badRejectRes = await request(app)
+        .patch(`/api/documents/${docToRejectId}/review-with-clearance`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ status: 'needs_correction', comment: '' });
+      expect(badRejectRes.status).toBe(400);
+
+      // 3. Reject with valid reason
+      const rejectRes = await request(app)
+        .patch(`/api/documents/${docToRejectId}/review-with-clearance`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          status: 'needs_correction',
+          comment: 'الصورة غير واضحة والختم غير مقروء، يرجى مسح المستند ضوئياً بجودة عالية',
+        });
+
+      expect(rejectRes.status).toBe(200);
+      expect(rejectRes.body.data.document.reviewStatus).toBe('rejected');
+
+      // 4. Student receives warning notification
+      const studentNotifRes = await request(app)
+        .get('/api/notifications')
+        .set('Authorization', `Bearer ${studentSaraToken}`);
+      const rejectNotif = studentNotifRes.body.data.notifications.find(
+        (n: any) => n.relatedEntity?.entityId === docToRejectId
+      );
+      expect(rejectNotif).toBeDefined();
+      expect(rejectNotif.type).toBe('warning');
+      expect(rejectNotif.message).toContain('مسح المستند');
+    });
+
+    it('Scenario D: should filter KPI metrics by period (this_week, this_month, this_term, this_year, custom)', async () => {
+      // This week
+      const weekRes = await request(app)
+        .get('/api/analytics/metrics?period=this_week')
+        .set('Authorization', `Bearer ${adminToken}`);
+      expect(weekRes.status).toBe(200);
+      expect(weekRes.body.data.period).toBe('this_week');
+      expect(weekRes.body.data.summary).toBeDefined();
+
+      // This month
+      const monthRes = await request(app)
+        .get('/api/analytics/metrics?period=this_month')
+        .set('Authorization', `Bearer ${adminToken}`);
+      expect(monthRes.status).toBe(200);
+      expect(monthRes.body.data.period).toBe('this_month');
+
+      // This academic term
+      const termRes = await request(app)
+        .get('/api/analytics/metrics?period=this_term')
+        .set('Authorization', `Bearer ${adminToken}`);
+      expect(termRes.status).toBe(200);
+      expect(termRes.body.data.period).toBe('this_term');
+
+      // This year
+      const yearRes = await request(app)
+        .get('/api/analytics/metrics?period=this_year')
+        .set('Authorization', `Bearer ${adminToken}`);
+      expect(yearRes.status).toBe(200);
+      expect(yearRes.body.data.period).toBe('this_year');
+
+      // Custom date range
+      const customRes = await request(app)
+        .get('/api/analytics/metrics?period=custom&startDate=2026-01-01&endDate=2026-12-31')
+        .set('Authorization', `Bearer ${adminToken}`);
+      expect(customRes.status).toBe(200);
+      expect(customRes.body.data.period).toBe('custom');
+      expect(customRes.body.data.dateRange).toBeDefined();
+    });
+  });
+
+  // WORKFLOW L: Public Fawry Verification & Institutional Company Contracts
+  describe('Workflow L: Public FawryPay Verification & Institutional Company Contracts', () => {
+    let publicPaymentIntentId: string;
+    let publicVerificationRequestId: string;
+
+    it('Scenario A: Public visitor checks certificate eligibility and sees fee without sensitive student PII', async () => {
+      const res = await request(app).get('/api/verification/public/eligibility/SADAT-2024-ADM-88F4A1');
+
+      expect(res.status).toBe(200);
+      expect(res.body.success).toBe(true);
+      expect(res.body.data.isEligible).toBe(true);
+      expect(res.body.data.feeAmount).toBe(350);
+      expect(res.body.data.currency).toBe('EGP');
+      expect(res.body.data.provider).toBe('FawryPay');
+      // Crucial: ensure student private details are NOT returned before payment
+      expect((res.body.data as any).studentNameAr).toBeUndefined();
+      expect((res.body.data as any).gpa).toBeUndefined();
+    });
+
+    it('Scenario B: Public visitor initiates payment intent and confirms successfully with FawryPay', async () => {
+      // 1. Initiate payment
+      const initRes = await request(app)
+        .post('/api/verification/public/initiate-payment')
+        .send({
+          serialNumber: 'SADAT-2024-ADM-88F4A1',
+          payerEmail: 'visitor@example.com',
+          payerPhone: '01012345678',
+        });
+
+      expect(initRes.status).toBe(201);
+      expect(initRes.body.success).toBe(true);
+      expect(initRes.body.data.paymentIntentId).toBeDefined();
+      expect(initRes.body.data.merchantRefNum).toMatch(/^PUB-PAY-/);
+      expect(initRes.body.data.amount).toBe(350);
+
+      publicPaymentIntentId = initRes.body.data.paymentIntentId;
+
+      // 2. Confirm payment with Fawry adapter simulation
+      const confirmRes = await request(app)
+        .post('/api/verification/public/confirm-payment')
+        .send({
+          paymentIntentId: publicPaymentIntentId,
+          simulateScenario: 'success',
+        });
+
+      expect(confirmRes.status).toBe(200);
+      expect(confirmRes.body.success).toBe(true);
+      expect(confirmRes.body.data.payment.status).toBe('completed');
+      expect(confirmRes.body.data.payment.transactionId).toBeDefined();
+      // Now authenticated details are unsealed
+      expect(confirmRes.body.data.result.isAuthentic).toBe(true);
+      expect(confirmRes.body.data.result.studentNameAr).toContain('أحمد');
+      expect(confirmRes.body.data.result.issuingAuthority).toContain('أكاديمية السادات');
+    });
+
+    it('Scenario C: Public payment decline keeps certificate unsealed and returns error', async () => {
+      const initRes = await request(app)
+        .post('/api/verification/public/initiate-payment')
+        .send({
+          serialNumber: 'SADAT-2024-ADM-88F4A1',
+          payerEmail: 'declined@example.com',
+        });
+
+      expect(initRes.status).toBe(201);
+
+      const declineRes = await request(app)
+        .post('/api/verification/public/confirm-payment')
+        .send({
+          paymentIntentId: initRes.body.data.paymentIntentId,
+          simulateScenario: 'failure',
+        });
+
+      expect(declineRes.status).toBe(400);
+      expect(declineRes.body.success).toBe(false);
+      expect(declineRes.body.message).toContain('رفض');
+    });
+
+    it('Scenario D: Company requests institutional agreement and Admin approves with quota allowance', async () => {
+      // 1. Company submits contract request
+      const reqRes = await request(app)
+        .post('/api/verification/company/contract-request')
+        .set('Authorization', `Bearer ${companyToken}`)
+        .send({
+          requestedQuota: 50,
+          planName: 'باقة التوظيف السنوية - 50 فحص',
+          notes: 'اتفاقية فحص وتدقيق مرشحي التوظيف الجدد لعام 2026',
+        });
+
+      expect(reqRes.status).toBe(201);
+      expect(reqRes.body.success).toBe(true);
+      expect(reqRes.body.data.status).toBe('pending_approval');
+      expect(reqRes.body.data.requestedQuota).toBe(50);
+
+      // 2. Admin retrieves contracts
+      const adminListRes = await request(app)
+        .get('/api/verification/admin/contracts')
+        .set('Authorization', `Bearer ${adminToken}`);
+
+      expect(adminListRes.status).toBe(200);
+      expect(adminListRes.body.success).toBe(true);
+      const companyEntry = adminListRes.body.data.contracts.find((c: any) => c.status === 'pending_approval');
+      expect(companyEntry).toBeDefined();
+
+      // 3. Admin approves contract with 50 checks
+      const approveRes = await request(app)
+        .patch(`/api/verification/admin/contracts/${companyEntry.companyId}`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          action: 'approve',
+          totalAllowance: 50,
+          durationMonths: 12,
+          discountedFeePerCheck: 200,
+          notes: 'معتمد بقرار مجلس الإدارة رقم 88',
+        });
+
+      expect(approveRes.status).toBe(200);
+      expect(approveRes.body.success).toBe(true);
+      expect(approveRes.body.data.status).toBe('active');
+      expect(approveRes.body.data.totalAllowance).toBe(50);
+      expect(approveRes.body.data.usedAllowance).toBe(0);
+
+      // 4. Company checks contract status
+      const statusRes = await request(app)
+        .get('/api/verification/company/contract-status')
+        .set('Authorization', `Bearer ${companyToken}`);
+
+      expect(statusRes.status).toBe(200);
+      expect(statusRes.body.data.hasActiveContract).toBe(true);
+      expect(statusRes.body.data.remainingAllowance).toBe(50);
+    });
+
+    it('Scenario E: Company with active contract performs verification without per-transaction fee and atomically deducts quota', async () => {
+      const verifyRes = await request(app)
+        .post('/api/verification/company/request')
+        .set('Authorization', `Bearer ${companyToken}`)
+        .send({
+          certificateSerialNumber: 'SADAT-2024-ADM-88F4A1',
+          candidateName: 'أحمد محمود علي',
+          purpose: 'استكمال مسوغات التعيين - فحص الرصيد التعاقدي',
+        });
+
+      expect(verifyRes.status).toBe(201);
+      expect(verifyRes.body.success).toBe(true);
+      expect(verifyRes.body.data.usedContractAllowance).toBe(true);
+      expect(verifyRes.body.data.paymentStatus).toBe('contract_allowance');
+      expect(verifyRes.body.data.verificationStatus).toBe('verified');
+      expect(verifyRes.body.data.remainingAllowance).toBe(49);
+    });
+
+    it('Scenario F: Admin suspends contract and company cannot consume contract allowance', async () => {
+      // 1. Get company id
+      const contractsRes = await request(app)
+        .get('/api/verification/admin/contracts')
+        .set('Authorization', `Bearer ${adminToken}`);
+      const activeContract = contractsRes.body.data.contracts.find((c: any) => c.status === 'active');
+      expect(activeContract).toBeDefined();
+
+      // 2. Admin suspends contract
+      const suspendRes = await request(app)
+        .patch(`/api/verification/admin/contracts/${activeContract.companyId}`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          action: 'suspend',
+          notes: 'إيقاف مؤقت لمراجعة السجل التجاري',
+        });
+
+      expect(suspendRes.status).toBe(200);
+      expect(suspendRes.body.data.status).toBe('suspended');
+
+      // 3. Company checks status - hasActiveContract is now false
+      const statusRes = await request(app)
+        .get('/api/verification/company/contract-status')
+        .set('Authorization', `Bearer ${companyToken}`);
+
+      expect(statusRes.status).toBe(200);
+      expect(statusRes.body.data.hasActiveContract).toBe(false);
+      expect(statusRes.body.data.contract.status).toBe('suspended');
+    });
+  });
 });
+

@@ -181,3 +181,4 @@ export const IssuedCertificatesPage: React.FC = () => {
     </div>
   );
 };
+

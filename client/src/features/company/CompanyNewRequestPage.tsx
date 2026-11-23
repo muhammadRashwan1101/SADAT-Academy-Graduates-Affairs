@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../../services/api';
 import { Modal } from '../../components/common/Modal';
@@ -13,6 +13,7 @@ import {
   Building,
   GraduationCap,
   Award,
+  Zap,
 } from 'lucide-react';
 
 export const CompanyNewRequestPage: React.FC = () => {
@@ -25,12 +26,36 @@ export const CompanyNewRequestPage: React.FC = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  // Payment Handoff Modal
+  // Contract Status State
+  const [contractInfo, setContractInfo] = useState<any>(null);
+  const [isCheckingContract, setIsCheckingContract] = useState(true);
+
+  // Payment Handoff Modal (for non-contract companies)
   const [paymentModalData, setPaymentModalData] = useState<any>(null);
   const [isPaying, setIsPaying] = useState(false);
 
   // Result Modal
   const [verificationResult, setVerificationResult] = useState<any>(null);
+
+  useEffect(() => {
+    const fetchContract = async () => {
+      try {
+        setIsCheckingContract(true);
+        const res = await api.get('/verification/company/contract-status');
+        if (res.data.success) {
+          setContractInfo(res.data.data);
+        }
+      } catch (err) {
+        console.warn('Could not load contract status:', err);
+      } finally {
+        setIsCheckingContract(false);
+      }
+    };
+    fetchContract();
+  }, []);
+
+  const hasActiveContract = contractInfo?.canVerifyUnderContract;
+  const remainingAllowance = contractInfo?.remainingAllowance ?? 0;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -45,7 +70,19 @@ export const CompanyNewRequestPage: React.FC = () => {
       });
 
       if (res.data.success) {
-        setPaymentModalData(res.data.data);
+        // If handled by contract allowance, result is available immediately!
+        if (res.data.data.usedContractAllowance) {
+          setVerificationResult(res.data.data.verificationRequest);
+          // Refresh contract balance
+          setContractInfo((prev: any) => ({
+            ...prev,
+            remainingAllowance: res.data.data.remainingAllowance,
+            canVerifyUnderContract: res.data.data.remainingAllowance > 0,
+          }));
+        } else {
+          // Non-contract flow: open payment modal
+          setPaymentModalData(res.data.data);
+        }
       }
     } catch (err: any) {
       setErrorMsg(err.response?.data?.message || 'فشل تقديم طلب التحقق.');
@@ -74,7 +111,7 @@ export const CompanyNewRequestPage: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6 max-w-3xl mx-auto">
+    <div className="space-y-6 max-w-3xl mx-auto" dir="rtl">
       {/* Header */}
       <div className="pb-4 border-b border-slate-200">
         <h2 className="text-2xl font-black text-sadat-navy tracking-tight">
@@ -87,12 +124,30 @@ export const CompanyNewRequestPage: React.FC = () => {
 
       {/* Main Request Form */}
       <div className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-6">
-        <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 text-xs text-slate-600 flex items-center gap-3">
-          <ShieldCheck className="w-5 h-5 text-emerald-600 shrink-0" />
-          <span>
-            <strong>التحقق المؤسسي:</strong> يضمن الحصول على بيان مؤكد وموثوق من السجل الأكاديمي الرسمي للخريج مع الحفاظ على الخصوصية وعدم كشف أي بيانات شخصية حساسة.
-          </span>
-        </div>
+        {/* Contract Allowance Active Banner */}
+        {hasActiveContract ? (
+          <div className="p-4 bg-emerald-50 rounded-xl border border-emerald-200 text-xs text-emerald-900 flex items-center gap-3">
+            <Zap className="w-6 h-6 text-emerald-600 shrink-0" />
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="font-bold text-sm">الاتفاقية المؤسسية مفعلة:</span>
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-200 text-emerald-900">
+                  {contractInfo.contract?.contractNumber}
+                </span>
+              </div>
+              <p className="text-emerald-800 mt-0.5">
+                رصيد شركتكم المتبقي: <strong>{remainingAllowance} استعلام</strong>. سيتم إجراء التحقق فورياً وخصمه تلقائياً دون الحاجة لسداد فردي.
+              </p>
+            </div>
+          </div>
+        ) : (
+          <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 text-xs text-slate-600 flex items-center gap-3">
+            <ShieldCheck className="w-5 h-5 text-emerald-600 shrink-0" />
+            <span>
+              <strong>التحقق المؤسسي:</strong> يضمن الحصول على بيان موثوق من السجل الأكاديمي للخريج دون كشف أي بيانات شخصية حساسة.
+            </span>
+          </div>
+        )}
 
         {errorMsg && (
           <div className="p-3 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl text-xs flex items-center gap-2">
@@ -112,10 +167,10 @@ export const CompanyNewRequestPage: React.FC = () => {
               value={serialNumber}
               onChange={(e) => setSerialNumber(e.target.value)}
               placeholder="مثال: SADAT-2024-ADM-88F4A1"
-              className="w-full p-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-sadat-navy outline-none text-slate-900 font-mono font-bold tracking-wider text-sm"
+              className="w-full p-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-sadat-navy outline-none text-slate-900 font-mono font-bold tracking-wider text-sm text-center"
             />
             <p className="text-[11px] text-slate-400 mt-1">
-              يمكنك نسخ السيريال التجريبي المعتمد أعلاه للمعاينة الفورية.
+              يمكنك استخدام السيريال التجريبي المعتمد أعلاه للمعاينة الفورية.
             </p>
           </div>
 
@@ -147,25 +202,46 @@ export const CompanyNewRequestPage: React.FC = () => {
             />
           </div>
 
-          {/* Fee notice */}
-          <div className="p-4 bg-blue-50/50 rounded-xl border border-blue-200 flex items-center justify-between">
-            <div>
-              <span className="font-bold text-sadat-navy text-sm block">رسوم المصادقة والتحقق الرسمي:</span>
-              <span className="text-[11px] text-slate-500">رسوم مقررة إدارياً تسدد عبر بوابة الدفع الإلكتروني</span>
+          {/* Fee or Allowance Notice */}
+          {hasActiveContract ? (
+            <div className="p-4 bg-emerald-50/50 rounded-xl border border-emerald-200 flex items-center justify-between">
+              <div>
+                <span className="font-bold text-emerald-900 text-sm block">طريقة السداد:</span>
+                <span className="text-[11px] text-emerald-700">خصم استعلام واحد من رصيد الباقة المؤسسية</span>
+              </div>
+              <div className="text-right">
+                <span className="text-sm font-bold text-emerald-800 bg-white px-3 py-1 rounded-lg border border-emerald-300">
+                  مشمول بالتعاقد
+                </span>
+              </div>
             </div>
-            <div className="text-right">
-              <span className="text-xl font-extrabold text-sadat-navy font-sans">350</span>
-              <span className="text-xs text-slate-500 mr-1">ج.م</span>
+          ) : (
+            <div className="p-4 bg-blue-50/50 rounded-xl border border-blue-200 flex items-center justify-between">
+              <div>
+                <span className="font-bold text-sadat-navy text-sm block">رسوم المصادقة والتحقق الرسمي:</span>
+                <span className="text-[11px] text-slate-500">رسوم مقررة إدارياً تسدد عبر بوابة الدفع الإلكتروني</span>
+              </div>
+              <div className="text-right">
+                <span className="text-xl font-extrabold text-sadat-navy font-mono">350</span>
+                <span className="text-xs text-slate-500 mr-1">ج.م</span>
+              </div>
             </div>
-          </div>
+          )}
 
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full py-3.5 px-4 bg-sadat-navy hover:bg-sadat-navyDark text-white font-bold rounded-xl transition-all shadow-md flex items-center justify-center gap-2 text-sm disabled:opacity-50"
+            className={`w-full py-3.5 px-4 text-white font-bold rounded-xl transition-all shadow-md flex items-center justify-center gap-2 text-sm disabled:opacity-50 ${
+              hasActiveContract ? 'bg-emerald-700 hover:bg-emerald-800' : 'bg-sadat-navy hover:bg-sadat-navyDark'
+            }`}
           >
             {isSubmitting ? (
               <span>جاري المعالجة...</span>
+            ) : hasActiveContract ? (
+              <>
+                <Zap className="w-4 h-4 text-amber-300" />
+                <span>تحقق فوري من الرصيد التعاقدي ({remainingAllowance} متبقي)</span>
+              </>
             ) : (
               <>
                 <CreditCard className="w-4 h-4 text-amber-300" />
@@ -176,12 +252,12 @@ export const CompanyNewRequestPage: React.FC = () => {
         </form>
       </div>
 
-      {/* Payment Handoff / Simulated Gateway Modal */}
+      {/* Payment Handoff Modal (for non-contract requests) */}
       {paymentModalData && (
         <Modal
           isOpen={!!paymentModalData}
           onClose={() => setPaymentModalData(null)}
-          title="بوابة سداد رسوم التحقق الإلكتروني (محاكاة)"
+          title="بوابة سداد رسوم التحقق الإلكتروني (محاكاة FawryPay)"
           description={`المرجع: ${paymentModalData.verificationRequest?.referenceNumber}`}
           maxWidth="md"
         >
@@ -189,7 +265,7 @@ export const CompanyNewRequestPage: React.FC = () => {
             <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
               <div className="flex items-center justify-between font-bold text-slate-700">
                 <span>المبلغ الإجمالي المستحق:</span>
-                <span className="text-lg text-emerald-800 font-sans">
+                <span className="text-lg text-emerald-800 font-mono">
                   {paymentModalData.payment?.amount} {paymentModalData.payment?.currency}
                 </span>
               </div>
@@ -198,13 +274,15 @@ export const CompanyNewRequestPage: React.FC = () => {
                 <span>{paymentModalData.payment?.provider}</span>
               </div>
               <div className="flex items-center justify-between text-slate-500 text-[11px]">
-                <span>رقم تفويض الدفع:</span>
-                <span className="font-mono">{paymentModalData.payment?.paymentIntentId}</span>
+                <span>كود التحصيل (Fawry Ref):</span>
+                <span className="font-mono font-bold text-sadat-navy bg-white px-2 py-0.5 rounded border border-slate-200">
+                  {paymentModalData.payment?.fawryReferenceNumber || paymentModalData.payment?.paymentIntentId}
+                </span>
               </div>
             </div>
 
             <div className="p-3 bg-amber-50 rounded-xl border border-amber-200 text-amber-900 text-[11px]">
-              <strong>محول الدفع للتطوير (Mock Adapter):</strong> نظراً لعدم توفر حساب الربط البنكي المباشر، يتم محاكاة تأكيد السداد وإصدار إشعار التحقق الفوري.
+              <strong>محول الدفع للتطوير (Fawry Sandbox):</strong> يتم محاكاة تأكيد السداد وإصدار إشعار التحقق الفوري.
             </div>
 
             <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
@@ -250,11 +328,11 @@ export const CompanyNewRequestPage: React.FC = () => {
           <div className="space-y-4 text-xs">
             {verificationResult.verificationStatus === 'verified' ? (
               <div className="space-y-4">
-                <div className="p-4 bg-green-50 border border-green-200 rounded-xl flex items-center gap-3 text-green-900">
-                  <CheckCircle2 className="w-6 h-6 text-green-600 shrink-0" />
+                <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center gap-3 text-emerald-900">
+                  <CheckCircle2 className="w-6 h-6 text-emerald-600 shrink-0" />
                   <div>
-                    <h4 className="font-bold text-sm">تم التحقق بنجاح: الشهادة صحيحة ومعتمدة</h4>
-                    <p className="text-[11px] text-green-800">
+                    <h4 className="font-bold text-sm">تم التحقق بنجاح: الشهادة صحيحة ومطابقة</h4>
+                    <p className="text-[11px] text-emerald-800">
                       الشهادة مطابقة تماماً لسجلات الخريجين بأكاديمية السادات للعلوم الإدارية.
                     </p>
                   </div>

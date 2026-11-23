@@ -30,3 +30,4 @@ const AuditLogSchema = new Schema<IAuditLogDocument>(
 );
 
 export const AuditLog = mongoose.model<IAuditLogDocument>('AuditLog', AuditLogSchema);
+

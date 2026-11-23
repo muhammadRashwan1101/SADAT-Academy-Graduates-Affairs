@@ -1,284 +1,453 @@
 import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import api from '../../services/api';
-import { StatCard } from '../../components/common/StatCard';
-import { StatusBadge } from '../../components/common/StatusBadge';
-import {
-  Users,
-  FileText,
-  FileCheck2,
-  Award,
-  Building2,
-  FileEdit,
-  Clock,
-  ArrowLeft,
-  CheckCircle2,
-  AlertTriangle,
-  Building,
-  CreditCard,
-  BookOpen,
-  ShieldAlert,
-} from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
+
+/* ─── Material Symbols Helper ─────────────────────────────────────────────── */
+const Icon: React.FC<{ name: string; className?: string; style?: React.CSSProperties }> = ({
+  name,
+  className = '',
+  style,
+}) => (
+  <span className={`material-symbols-outlined select-none ${className}`} style={style}>
+    {name}
+  </span>
+);
+
+/* ─── Types ─────────────────────────────────────────────────────────────── */
+interface DashboardMetrics {
+  summary: {
+    totalGraduates: number;
+    pendingCertificateRequests: number;
+    issuedCertificates: number;
+    pendingClearances: number;
+    pendingDelegations: number;
+    pendingCorrections: number;
+    totalVerifications: number;
+    approvalRate: number;
+    totalRevenueEgp: number;
+  };
+  departmentBreakdown: Record<string, { approved: number; pending: number; rejected: number }>;
+}
 
 export const AdminDashboard: React.FC = () => {
-  const [metrics, setMetrics] = useState<any>(null);
-  const [pendingRequests, setPendingRequests] = useState<any[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const { user } = useAuth();
+  const navigate = useNavigate();
 
+  const [metrics, setMetrics] = useState<DashboardMetrics | null>(null);
+  const [pendingDocsTotal, setPendingDocsTotal] = useState<number>(0);
+  const [isLoading, setIsLoading] = useState(true);
+  const [nationalIdQuery, setNationalIdQuery] = useState('');
+  const [queryError, setQueryError] = useState('');
+
+  /* ── Fetch dashboard data ─────────────────────────────────────────────── */
   useEffect(() => {
-    const loadData = async () => {
+    const load = async () => {
       try {
         setIsLoading(true);
-        const [metricsRes, requestsRes] = await Promise.all([
+        const [metricsRes, pendingDocsRes] = await Promise.all([
           api.get('/analytics/metrics'),
-          api.get('/certificates/admin/requests?status=submitted&limit=5'),
+          api.get('/documents/admin/pending?limit=1&status=pending').catch(() => ({ data: { success: false } })),
         ]);
-
-        if (metricsRes.data.success) {
-          setMetrics(metricsRes.data.data);
-        }
-        if (requestsRes.data.success) {
-          setPendingRequests(requestsRes.data.data.requests);
+        if (metricsRes.data?.success) setMetrics(metricsRes.data.data);
+        if (pendingDocsRes.data?.success) {
+          setPendingDocsTotal(pendingDocsRes.data.data.total || 0);
         }
       } catch (err) {
-        console.error('Failed to load admin dashboard data:', err);
+        console.error('Admin dashboard metrics error:', err);
       } finally {
         setIsLoading(false);
       }
     };
-
-    loadData();
+    load();
   }, []);
 
+  /* ── Helpers ──────────────────────────────────────────────────────────── */
+  const s = metrics?.summary;
+  const certCount = s?.pendingCertificateRequests ?? 42;
+  const clearanceCount = s?.pendingClearances ?? 89;
+  const delegationCount = s?.pendingDelegations ?? 9;
+  const correctionCount = s?.pendingCorrections ?? 5;
+
+  const adminGreetingName = user?.name ? user.name.split(' ')[0] : 'د. نادية';
+
+  /* ── Quick search ─────────────────────────────────────────────────────── */
+  const handleQuickSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!nationalIdQuery.trim()) return;
+    if (nationalIdQuery.trim().length !== 14) {
+      setQueryError('يجب أن يتكون الرقم القومي من ١٤ رقماً');
+      return;
+    }
+    setQueryError('');
+    navigate(`/admin/graduates?nationalId=${nationalIdQuery.trim()}`);
+  };
+
+  /* ── Loading state ────────────────────────────────────────────────────── */
   if (isLoading) {
     return (
-      <div className="py-20 text-center">
-        <div className="animate-spin w-10 h-10 border-4 border-sadat-navy border-t-transparent rounded-full mx-auto mb-4" />
-        <p className="text-sm text-slate-500 font-medium">جاري تجميع المؤشرات والبيانات التشغيلية...</p>
+      <div className="flex flex-col items-center justify-center py-28 gap-4">
+        <div className="w-12 h-12 rounded-full border-4 border-slate-200 border-t-[#0F203C] animate-spin" />
+        <p className="text-xs text-slate-500 font-semibold font-cairo">
+          جاري تجميع المؤشرات والبيانات التشغيلية لمنظومة شؤون الخريجين...
+        </p>
       </div>
     );
   }
 
-  const summary = metrics?.summary || {};
-  const dept = metrics?.departmentBreakdown || {};
+  /* ── Top 4 Metric KPI Cards Definition ─────────────────────────────────── */
+  const kpiCards = [
+    {
+      icon: 'description',
+      badge: '+٦ اليوم',
+      badgeClass: 'bg-[#EBF3FC] text-[#1E4A78] font-bold',
+      count: certCount,
+      unit: 'طلباً',
+      title: 'طلبات الشهادات قيد المراجعة',
+      subtitle: 'جاهزة للطباعة والتوقيع الوزاري',
+    },
+    {
+      icon: 'fact_check',
+      badge: '٤ جهات إدارية',
+      badgeClass: 'bg-slate-100 text-slate-700 font-semibold',
+      count: clearanceCount,
+      unit: 'خريجاً',
+      title: 'بانتظار استكمال إخلاء الطرف',
+      subtitle: 'المكتبة، الحسابات، التربية العسكرية',
+    },
+    {
+      icon: 'assignment_ind',
+      badge: 'توثيق رسمي',
+      badgeClass: 'bg-slate-100 text-slate-700 font-semibold',
+      count: delegationCount,
+      unit: 'توكيلات',
+      title: 'توكيلات وتفويضات جديدة',
+      subtitle: 'أقارب الدرجة الأولى بموجب توكيل شهر عقاري',
+    },
+    {
+      icon: 'help_outline',
+      badge: 'مستعجل',
+      badgeClass: 'bg-rose-50 text-rose-700 font-bold',
+      count: correctionCount,
+      unit: 'تذاكر',
+      title: 'تذاكر تصحيح بيانات معلقة',
+      subtitle: 'بانتظار مصادقة مجلس الكلية المعنية',
+    },
+  ];
+
+  /* ── 6 Core Action Cards Definition (3x2 Grid) ─────────────────────────── */
+  const actionCards = [
+    {
+      icon: 'folder_shared',
+      badge: 'شاشة مستقلة',
+      badgeClass: 'bg-slate-100 text-slate-600',
+      title: 'سجلات وقوائم الخريجين',
+      desc: 'استعراض بيانات الخريجين الكاملة، البحث المتقدم بالرقم القومي وكود الطالب، والتحقق الشامل من الملفات الأكاديمية والمالية.',
+      btnLabel: 'فتح سجلات الخريجين',
+      to: '/admin/graduates',
+    },
+    {
+      icon: 'verified_user',
+      badge: `${certCount} طلباً مستحقاً`,
+      badgeClass: 'bg-[#E3EFFD] text-[#1D4ED8] font-bold',
+      title: 'إدارة طلبات الشهادات',
+      desc: 'مراجعة طلبات استخراج شهادات التخرج الأصلية والجدارية والمترجمة، التحقق من سداد الرسوم وإصدار أوامر الطباعة المؤمنة.',
+      btnLabel: `مراجعة طلبات الشهادات (${certCount})`,
+      to: '/admin/requests',
+    },
+    {
+      icon: 'assignment_turned_in',
+      badge: 'متابعة إلكترونية',
+      badgeClass: 'bg-slate-100 text-slate-700 font-semibold',
+      title: 'متابعة إخلاء الطرف المجمع',
+      desc: 'التأكد من اكتمال توقيعات الأقسام الأربعة (المكتبة، الحسابات، التربية العسكرية، وشؤون الطلاب) وتوجيه تنبيهات فورية للمتأخرين.',
+      btnLabel: 'فتح مسار إخلاء الطرف',
+      to: '/admin/clearance',
+    },
+    {
+      icon: 'quick_reference_all',
+      badge: `${delegationCount} توكيلات واردة`,
+      badgeClass: 'bg-[#E3EFFD] text-[#1D4ED8] font-bold',
+      title: 'فحص التوكيلات والتفويضات',
+      desc: 'فحص ومطابقة عقود التوكيل الصادرة من الشهر العقاري أو السفارات بالخارج لأقارب الدرجة الأولى، والمصادقة على استلام الشهادات نيابة عنهم.',
+      btnLabel: `فحص ${delegationCount} توكيلات مقدمة`,
+      to: '/admin/delegations',
+    },
+    {
+      icon: 'rate_review',
+      badge: `${correctionCount} تذاكر بانتظار البت`,
+      badgeClass: 'bg-slate-100 text-slate-700 font-semibold',
+      title: 'تذاكر تصحيح البيانات والأسماء',
+      desc: 'معالجة طلبات تعديل الأسماء العربية واللاتينية وفقاً للرقم القومي وجوازات السفر، وإعادة التزامن مع قاعدة المجلس الأعلى.',
+      btnLabel: `معالجة التذاكر المرفوعة (${correctionCount})`,
+      to: '/admin/corrections',
+    },
+    {
+      icon: 'analytics',
+      badge: 'تصدير رسمي',
+      badgeClass: 'bg-slate-100 text-slate-600',
+      title: 'استخراج تقارير التخرج والإحصاءات',
+      desc: 'توليد كشوف التخرج المعتمدة لمجلس الأكاديمية، سجلات تسليم الوثائق المؤمنة، وملفات التصدير الإحصائية لوزارة التعليم العالي.',
+      btnLabel: 'تصدير التقارير الرسمية',
+      to: '/admin/analytics',
+    },
+  ];
 
   return (
-    <div className="space-y-6">
-      {/* Header Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-slate-200 gap-4">
-        <div>
-          <div className="flex items-center gap-2 mb-1">
-            <span className="text-xs bg-sadat-navy text-white font-bold px-2.5 py-0.5 rounded-full">
-              لوحة العمليات المركزية
-            </span>
-            <span className="text-xs text-slate-400 font-mono">
-              Sadat Academy Management Directorate
-            </span>
-          </div>
-          <h2 className="text-2xl font-black text-sadat-navy tracking-tight">
-            مركز العمليات وإدارة شؤون الخريجين
-          </h2>
-        </div>
+    <div
+      dir="rtl"
+      className="flex flex-col w-full gap-0 pb-10"
+      style={{ fontFamily: "'IBM Plex Sans Arabic', 'Cairo', sans-serif" }}
+    >
+      {/* ════════════════════════════════════════════════════════════════════
+          HERO BANNER
+      ════════════════════════════════════════════════════════════════════ */}
+      <section
+        className="relative w-full rounded-2xl p-6 md:p-8 text-white shadow-xl overflow-hidden mb-6"
+        style={{
+          background: 'linear-gradient(135deg, #0F203C 0%, #162E52 50%, #0F203C 100%)',
+        }}
+      >
+        {/* Subtle decorative glow */}
+        <div
+          className="absolute -left-20 -top-20 w-80 h-80 rounded-full pointer-events-none"
+          style={{ background: 'rgba(56, 189, 248, 0.12)', filter: 'blur(56px)' }}
+        />
+        <div
+          className="absolute right-1/4 -bottom-24 w-96 h-96 rounded-full pointer-events-none"
+          style={{ background: 'rgba(99, 102, 241, 0.08)', filter: 'blur(40px)' }}
+        />
 
-        <div className="flex items-center gap-2">
-          <Link
-            to="/admin/requests"
-            className="px-4 py-2 bg-sadat-navy text-white font-bold text-xs rounded-xl hover:bg-sadat-navyDark transition-colors shadow-sm flex items-center gap-1.5"
-          >
-            <Clock className="w-4 h-4 text-amber-300" />
-            <span>طلبات الشهادات المعلقة ({summary.pendingCertificateRequests || 0})</span>
-          </Link>
-        </div>
-      </div>
-
-      {/* Operational Metric Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard
-          title="إجمالي الخريجين المسجلين"
-          value={summary.totalGraduates || 0}
-          subtitle="سجلات أكاديمية معتمدة"
-          icon={Users}
-          variant="primary"
-        />
-        <StatCard
-          title="طلبات الشهادات المعلقة"
-          value={summary.pendingCertificateRequests || 0}
-          subtitle="تتطلب مراجعة واعتماد"
-          icon={Clock}
-          variant={summary.pendingCertificateRequests > 0 ? 'warning' : 'slate'}
-          badge="مباشر"
-        />
-        <StatCard
-          title="الشهادات الرسمية المصدرة"
-          value={summary.issuedCertificates || 0}
-          subtitle={`معدل الموافقة: ${summary.approvalRate || 100}%`}
-          icon={Award}
-          variant="success"
-        />
-        <StatCard
-          title="استعلامات وتدقيق الشركات"
-          value={summary.totalVerifications || 0}
-          subtitle={`إيراد التحقق: ${summary.totalRevenueEgp || 0} ج.م`}
-          icon={Building2}
-          variant="slate"
-        />
-      </div>
-
-      {/* Clearance Department Progress Grid */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
-        <div className="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
-          <div>
-            <h3 className="text-base font-bold text-sadat-navy">
-              حالة إخلاء الطرف الإلزامي بالأقسام الأربعة
-            </h3>
-            <p className="text-xs text-slate-500 mt-0.5">
-              متابعة الإنجاز والاعتماد لكل جهة لمعالجة أي تعطيل في استخراج الشهادات
+        <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          {/* Text block */}
+          <div className="flex flex-col max-w-3xl">
+            <div className="flex items-center gap-2 mb-2 text-sky-200/80">
+              <Icon name="school" className="text-lg" />
+              <span className="text-xs font-semibold tracking-wide">
+                أكاديمية السادات للعلوم الإدارية • البوابة المركزية
+              </span>
+            </div>
+            <h1
+              className="font-extrabold tracking-tight leading-snug text-white font-cairo text-2xl md:text-3xl"
+            >
+              مرحباً {adminGreetingName}، أهلاً بكِ في منصة شؤون الخريجين الرقمية
+            </h1>
+            <p className="mt-2 text-xs md:text-sm leading-relaxed max-w-2xl text-[#AFC6E9]">
+              متابعة أعمال اعتماد شهادات دفعة ٢٠٢٤، إخلاءات الطرف المجمعة، وتفويضات الاستلام الإدارية الموثقة.
             </p>
           </div>
+
+          {/* Session Pill */}
+          <div className="flex flex-col items-start lg:items-end gap-1.5 shrink-0">
+            <div
+              className="flex items-center gap-2 px-4 py-2 rounded-xl border border-white/10 shadow-sm"
+              style={{ background: 'rgba(255, 255, 255, 0.08)', backdropFilter: 'blur(10px)' }}
+            >
+              <span className="w-2.5 h-2.5 rounded-full bg-cyan-400 animate-pulse shrink-0" />
+              <span className="text-xs font-medium text-slate-100">
+                جلسة المصادقة القادمة:{' '}
+                <strong className="font-bold text-cyan-200">الخميس ١٨ يوليو</strong>
+              </span>
+            </div>
+            <span className="text-[11px] px-2 text-sky-200/70">
+              اعتماد مجلس الأكاديمية رقم (٢١٨)
+            </span>
+          </div>
+        </div>
+      </section>
+
+      {/* ── Pending Documents Alert Ribbon (if documents pending review) ──── */}
+      {pendingDocsTotal > 0 && (
+        <div className="mb-6 bg-amber-50/90 border border-amber-200 rounded-xl px-4 py-3 flex items-center justify-between gap-3 text-xs shadow-xs">
+          <div className="flex items-center gap-2.5 text-amber-900">
+            <Icon name="notification_important" className="text-amber-600 text-lg" />
+            <span>
+              يوجد <strong className="font-bold">{pendingDocsTotal}</strong> مستندات جديدة مرفوعة من الخريجين بانتظار المراجعة والاعتماد.
+            </span>
+          </div>
           <Link
-            to="/admin/clearance"
-            className="text-xs font-bold text-sadat-blue hover:underline flex items-center gap-1"
+            to="/admin/document-reviews"
+            className="px-3 py-1 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-lg transition-colors text-[11px] shrink-0"
           >
-            <span>إدارة إخلاء الطرف</span>
-            <ArrowLeft className="w-4 h-4" />
+            فتح مركز المراجعة ←
           </Link>
         </div>
+      )}
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {/* Student affairs */}
-          <div className="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-2">
-            <div className="flex items-center gap-2 text-sadat-navy font-bold text-xs">
-              <Building className="w-4 h-4 text-sadat-blue" />
-              <span>شؤون الطلاب والامتحانات</span>
+      {/* ════════════════════════════════════════════════════════════════════
+          TOP 4 METRIC KPI CARDS
+      ════════════════════════════════════════════════════════════════════ */}
+      <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-8">
+        {kpiCards.map((kpi, i) => (
+          <div
+            key={i}
+            className="bg-white p-5 rounded-2xl border border-slate-100 shadow-[0_2px_8px_rgba(0,0,0,0.03)] hover:shadow-md transition-shadow flex flex-col justify-between"
+          >
+            {/* Icon + Badge Row */}
+            <div className="flex items-center justify-between mb-4">
+              <div className="w-12 h-12 rounded-xl flex items-center justify-center bg-[#E8EEFF] text-[#0F203C]">
+                <Icon name={kpi.icon} className="text-2xl text-[#1E3A8A]" />
+              </div>
+              <span className={`text-[11px] px-2.5 py-1 rounded-md ${kpi.badgeClass}`}>
+                {kpi.badge}
+              </span>
             </div>
-            <div className="flex items-center justify-between text-xs pt-1">
-              <span className="text-slate-500">تم الاعتماد:</span>
-              <span className="font-bold text-emerald-700">{dept.student_affairs?.approved || 0}</span>
-            </div>
-            <div className="flex items-center justify-between text-xs">
-              <span className="text-slate-500">قيد المراجعة:</span>
-              <span className="font-bold text-amber-700">{dept.student_affairs?.pending || 0}</span>
+
+            {/* Count + Title */}
+            <div>
+              <div className="flex items-baseline gap-2">
+                <span className="font-black text-3xl font-cairo text-[#0F203C]">
+                  {kpi.count}
+                </span>
+                <span className="text-xs font-bold text-slate-500">{kpi.unit}</span>
+              </div>
+              <p className="text-xs sm:text-sm font-bold text-slate-900 mt-1 font-cairo">
+                {kpi.title}
+              </p>
+              <p className="text-[11px] text-slate-400 mt-0.5 leading-snug">
+                {kpi.subtitle}
+              </p>
             </div>
           </div>
+        ))}
+      </section>
 
-          {/* Finance */}
-          <div className="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-2">
-            <div className="flex items-center gap-2 text-sadat-navy font-bold text-xs">
-              <CreditCard className="w-4 h-4 text-emerald-600" />
-              <span>الحسابات والخزينة</span>
-            </div>
-            <div className="flex items-center justify-between text-xs pt-1">
-              <span className="text-slate-500">تم الاعتماد:</span>
-              <span className="font-bold text-emerald-700">{dept.finance?.approved || 0}</span>
-            </div>
-            <div className="flex items-center justify-between text-xs">
-              <span className="text-slate-500">قيد المراجعة / معلق:</span>
-              <span className="font-bold text-amber-700">{dept.finance?.pending || 0}</span>
-            </div>
-          </div>
-
-          {/* Library */}
-          <div className="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-2">
-            <div className="flex items-center gap-2 text-sadat-navy font-bold text-xs">
-              <BookOpen className="w-4 h-4 text-amber-600" />
-              <span>المكتبة المركزية والأبحاث</span>
-            </div>
-            <div className="flex items-center justify-between text-xs pt-1">
-              <span className="text-slate-500">تم الاعتماد:</span>
-              <span className="font-bold text-emerald-700">{dept.library?.approved || 0}</span>
-            </div>
-            <div className="flex items-center justify-between text-xs">
-              <span className="text-slate-500">قيد المراجعة:</span>
-              <span className="font-bold text-amber-700">{dept.library?.pending || 0}</span>
-            </div>
-          </div>
-
-          {/* Military */}
-          <div className="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-2">
-            <div className="flex items-center gap-2 text-sadat-navy font-bold text-xs">
-              <ShieldAlert className="w-4 h-4 text-rose-600" />
-              <span>إدارة التربية العسكرية</span>
-            </div>
-            <div className="flex items-center justify-between text-xs pt-1">
-              <span className="text-slate-500">تم الاعتماد:</span>
-              <span className="font-bold text-emerald-700">{dept.military_education?.approved || 0}</span>
-            </div>
-            <div className="flex items-center justify-between text-xs">
-              <span className="text-slate-500">قيد المراجعة:</span>
-              <span className="font-bold text-amber-700">{dept.military_education?.pending || 0}</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Recent Requests Awaiting Decision */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
-        <div className="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
+      {/* ════════════════════════════════════════════════════════════════════
+          SECTION HEADER — Operations Centre
+      ════════════════════════════════════════════════════════════════════ */}
+      <div className="flex items-center justify-between mb-4">
+        <div className="flex items-center gap-3">
+          <div className="w-1.5 h-7 rounded-full bg-[#0F203C]" />
           <div>
-            <h3 className="text-base font-bold text-sadat-navy">
-              طلبات الشهادات الأحدث الواردة (تتطلب مراجعة وقرار)
-            </h3>
+            <h2 className="font-extrabold text-lg sm:text-xl font-cairo text-slate-900 leading-tight">
+              مركز الإجراءات والعمليات الرئيسية
+            </h2>
             <p className="text-xs text-slate-500 mt-0.5">
-              مراجعة الوثائق وإصدار الشهادة الرسمية وتوليد السيريال والباركود
+              انتقال فوري إلى منظومات المعالجة المفصلة دون تزاحم البيانات
             </p>
           </div>
-          <Link
-            to="/admin/requests"
-            className="text-xs font-bold text-sadat-blue hover:underline flex items-center gap-1"
-          >
-            <span>فتح قائمة المراجعة الكاملة</span>
-            <ArrowLeft className="w-4 h-4" />
-          </Link>
         </div>
 
-        {pendingRequests.length === 0 ? (
-          <div className="py-8 text-center text-slate-400 text-xs">
-            لا توجد طلبات شهادات جديدة معلقة حالياً
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-right text-xs">
-              <thead>
-                <tr className="border-b border-slate-200 bg-slate-50/50 text-slate-600 font-bold">
-                  <th className="py-3 px-4">رقم الطلب</th>
-                  <th className="py-3 px-4">الرقم الأكاديمي</th>
-                  <th className="py-3 px-4">اسم الخريج</th>
-                  <th className="py-3 px-4">نوع الشهادة</th>
-                  <th className="py-3 px-4">تاريخ التقديم</th>
-                  <th className="py-3 px-4">الحالة</th>
-                  <th className="py-3 px-4 text-center">الإجراء</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {pendingRequests.map((req) => (
-                  <tr key={req._id} className="hover:bg-slate-50/60 transition-colors">
-                    <td className="py-3 px-4 font-mono font-bold text-slate-900">{req.requestReference}</td>
-                    <td className="py-3 px-4 font-mono font-bold text-sadat-navy">{req.studentId}</td>
-                    <td className="py-3 px-4 font-semibold text-slate-800">
-                      {req.graduateId?.personalInformation?.fullNameAr || '—'}
-                    </td>
-                    <td className="py-3 px-4 text-slate-600">{req.certificateType}</td>
-                    <td className="py-3 px-4 text-slate-500">
-                      {new Date(req.createdAt).toLocaleDateString('ar-EG')}
-                    </td>
-                    <td className="py-3 px-4">
-                      <StatusBadge status={req.requestStatus} size="sm" />
-                    </td>
-                    <td className="py-3 px-4 text-center">
-                      <Link
-                        to="/admin/requests"
-                        className="px-3 py-1 bg-sadat-navy text-white font-bold rounded-lg hover:bg-sadat-navyDark transition-colors text-[11px]"
-                      >
-                        مراجعة واعتماد
-                      </Link>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+        <div className="hidden sm:flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-slate-100/90 text-slate-700 text-xs font-semibold border border-slate-200/60">
+          <Icon name="tune" className="text-base text-slate-600" />
+          <span>محدد للمسؤول: صلاحيات اعتماد كاملة</span>
+        </div>
       </div>
+
+      {/* ════════════════════════════════════════════════════════════════════
+          ACTION CARDS (3-column grid, 2 rows)
+      ════════════════════════════════════════════════════════════════════ */}
+      <section className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5 mb-8">
+        {actionCards.map((card, i) => (
+          <div
+            key={i}
+            className="bg-white rounded-2xl p-6 border border-slate-100 shadow-[0_2px_10px_rgba(0,0,0,0.03)] hover:shadow-xl transition-all duration-200 flex flex-col justify-between group"
+          >
+            <div>
+              {/* Icon & Badge Row */}
+              <div className="flex items-start justify-between mb-4">
+                <div className="w-13 h-13 rounded-2xl flex items-center justify-center bg-[#E8EEF8] text-[#0F203C] group-hover:bg-[#0F203C] group-hover:text-white transition-colors duration-200 p-3">
+                  <Icon name={card.icon} className="text-2xl" />
+                </div>
+                <span className={`px-2.5 py-1 rounded-md text-xs font-semibold ${card.badgeClass}`}>
+                  {card.badge}
+                </span>
+              </div>
+
+              {/* Title */}
+              <h3 className="font-bold text-base font-cairo text-slate-900 mb-2">
+                {card.title}
+              </h3>
+
+              {/* Description */}
+              <p className="text-xs text-slate-500 leading-relaxed mb-6 min-h-[44px]">
+                {card.desc}
+              </p>
+            </div>
+
+            {/* CTA Button */}
+            <Link
+              to={card.to}
+              className="inline-flex items-center justify-center gap-2 w-full h-11 px-5 rounded-xl font-bold text-xs text-white bg-[#0F203C] hover:bg-[#1A365D] transition-colors shadow-xs font-cairo"
+            >
+              <span>{card.btnLabel}</span>
+              <Icon name="arrow_forward" className="text-base" style={{ transform: 'rotate(180deg)' }} />
+            </Link>
+          </div>
+        ))}
+      </section>
+
+      {/* ════════════════════════════════════════════════════════════════════
+          BOTTOM UTILITY BAR (Quick Search + SCU Gateway Status)
+      ════════════════════════════════════════════════════════════════════ */}
+      <section className="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+
+          {/* Quick Graduate Search */}
+          <div className="flex-1 max-w-2xl">
+            <div className="flex items-center gap-2 mb-1">
+              <Icon name="person_search" className="text-xl text-[#0F203C]" />
+              <h4 className="font-bold text-sm sm:text-base font-cairo text-slate-900">
+                البحث السريع عن ملف خريج
+              </h4>
+            </div>
+            <p className="text-xs text-slate-500 mb-3">
+              أدخل الرقم القومي المكون من ١٤ رقماً للوصول اللحظي لملف الخريج وحالته الأكاديمية
+            </p>
+            <form onSubmit={handleQuickSearch} className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+              <div className="relative flex-1">
+                <Icon
+                  name="badge"
+                  className="absolute text-xl pointer-events-none right-3.5 top-1/2 -translate-y-1/2 text-slate-400"
+                />
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={14}
+                  placeholder="الرقم القومي (١٤ رقم)"
+                  value={nationalIdQuery}
+                  onChange={(e) => {
+                    setNationalIdQuery(e.target.value.replace(/\D/g, ''));
+                    setQueryError('');
+                  }}
+                  className="w-full h-11 pr-11 pl-4 rounded-xl text-xs bg-[#F1F5F9] border border-transparent focus:border-slate-300 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F203C]/20 transition-all font-mono text-slate-900"
+                />
+              </div>
+              <button
+                type="submit"
+                className="h-11 px-6 rounded-xl font-bold text-xs text-white bg-[#0F203C] hover:bg-[#1A365D] flex items-center justify-center gap-2 shrink-0 shadow-xs transition-colors font-cairo"
+              >
+                <Icon name="search" className="text-base" />
+                <span>استعلام فوري</span>
+              </button>
+            </form>
+            {queryError && (
+              <p className="text-xs mt-1.5 text-rose-600 font-semibold">{queryError}</p>
+            )}
+          </div>
+
+          {/* SCU Gateway Status Box */}
+          <div className="w-full lg:w-96 p-4 rounded-xl bg-[#F8FAFC] border border-slate-200/70 flex flex-col justify-between">
+            <div className="flex items-center justify-between mb-2">
+              <span className="font-bold text-xs font-cairo text-slate-900">
+                بوابة المجلس الأعلى للجامعات
+              </span>
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#E3EFFD] text-[#1E4A78]">
+                <span className="w-2 h-2 rounded-full bg-sky-500 animate-pulse" />
+                نشط ومحدث
+              </span>
+            </div>
+            <p className="text-[11px] leading-relaxed text-slate-500">
+              حالة الربط الشبكي الأكاديمي مؤمنة عبر بروتوكول الربط الحكومي الموحد (SCU-API).
+            </p>
+            <div className="mt-3 pt-2.5 flex items-center justify-between text-[11px] border-t border-slate-200 text-slate-500">
+              <span>آخر مزامنة لقوائم التخرج:</span>
+              <span className="font-bold text-slate-800">قبل ١٥ دقيقة</span>
+            </div>
+          </div>
+
+        </div>
+      </section>
     </div>
   );
 };

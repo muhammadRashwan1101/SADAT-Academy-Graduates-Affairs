@@ -43,3 +43,4 @@ const UserSchema = new Schema<IUserDocument>(
 );
 
 export const User = mongoose.model<IUserDocument>('User', UserSchema);
+

@@ -39,3 +39,4 @@ export class MockClearanceAdapter implements IClearanceAdapter {
     };
   }
 }
+

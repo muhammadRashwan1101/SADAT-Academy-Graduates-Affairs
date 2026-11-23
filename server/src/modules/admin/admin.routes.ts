@@ -15,3 +15,4 @@ router.patch('/users/:id/toggle-status', (req, res, next) => controller.toggleUs
 router.get('/audit-logs', (req, res, next) => controller.getAuditLogs(req, res, next));
 
 export default router;
+
