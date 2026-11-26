@@ -1,6 +1,11 @@
 import { Request, Response, NextFunction } from 'express';
 import { User } from '../../models/User';
 import { AuditLog } from '../../models/AuditLog';
+import { Graduate } from '../../models/Graduate';
+import { CertificateRequest } from '../../models/CertificateRequest';
+import { Clearance } from '../../models/Clearance';
+import { VerificationRequest } from '../../models/VerificationRequest';
+import { Company } from '../../models/Company';
 import { LocalAuthenticationAdapter } from '../../integrations/AuthenticationAdapter';
 import { BadRequestError, NotFoundError } from '../../utils/errors';
 import { recordAuditLog } from '../../utils/helpers';
@@ -127,6 +132,148 @@ export class AdminController {
         .limit(parseInt(limit as string, 10));
 
       res.json({ success: true, data: logs });
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  async globalSearch(req: Request, res: Response, next: NextFunction) {
+    try {
+      const q = ((req.query.q as string) || '').trim();
+      if (!q || q.length < 2) {
+        return res.json({
+          success: true,
+          data: {
+            query: q,
+            totalResults: 0,
+            students: [],
+            certificateRequests: [],
+            clearances: [],
+            verifications: [],
+            companies: [],
+          },
+        });
+      }
+
+      const regex = new RegExp(q, 'i');
+
+      // 1. Matching students (by studentId, nationalId, name, or student email)
+      const matchingUsers = await User.find({ email: regex, role: 'student' }).select('_id');
+      const userIds = matchingUsers.map((u) => u._id);
+
+      const studentFilter: any = {
+        $or: [
+          { 'personalInformation.fullNameAr': regex },
+          { 'personalInformation.fullNameEn': regex },
+          { studentId: regex },
+          { nationalId: regex },
+          ...(userIds.length > 0 ? [{ userId: { $in: userIds } }] : []),
+        ],
+      };
+
+      const [students, certificateRequests, clearances, verifications, companies] = await Promise.all([
+        Graduate.find(studentFilter)
+          .populate('userId', 'email')
+          .select('studentId nationalId personalInformation academicInformation verificationStatus')
+          .limit(6),
+        CertificateRequest.find({
+          $or: [
+            { studentId: regex },
+            { requestReference: regex },
+            { certificateType: regex },
+            { requestStatus: regex },
+          ],
+        })
+          .populate('graduateId', 'personalInformation.fullNameAr')
+          .select('studentId requestReference certificateType requestStatus deliveryMethod createdAt')
+          .sort({ createdAt: -1 })
+          .limit(6),
+        Clearance.find({
+          $or: [{ studentId: regex }, { overallStatus: regex }],
+        })
+          .populate('graduateId', 'personalInformation.fullNameAr')
+          .select('studentId overallStatus stages updatedAt')
+          .limit(6),
+        VerificationRequest.find({
+          $or: [
+            { referenceNumber: regex },
+            { certificateSerialNumber: regex },
+            { candidateName: regex },
+            { verificationStatus: regex },
+          ],
+        })
+          .populate('companyId', 'companyName')
+          .select('referenceNumber certificateSerialNumber candidateName companyId verificationStatus createdAt')
+          .sort({ createdAt: -1 })
+          .limit(6),
+        Company.find({
+          $or: [
+            { companyName: regex },
+            { registrationNumber: regex },
+            { contactEmail: regex },
+          ],
+        })
+          .select('companyName registrationNumber accountStatus contactEmail')
+          .limit(6),
+      ]);
+
+      const totalResults =
+        students.length +
+        certificateRequests.length +
+        clearances.length +
+        verifications.length +
+        companies.length;
+
+      res.json({
+        success: true,
+        data: {
+          query: q,
+          totalResults,
+          students: students.map((s) => ({
+            id: s._id,
+            studentId: s.studentId,
+            title: s.personalInformation?.fullNameAr || s.studentId,
+            subtitle: `${s.studentId} • ${s.academicInformation?.department || s.academicInformation?.faculty || ''} (${s.academicInformation?.graduationYear || ''})`,
+            email: (s.userId as any)?.email,
+            status: s.verificationStatus,
+            url: `/admin/graduates?openStudentId=${encodeURIComponent(s.studentId)}`,
+          })),
+          certificateRequests: certificateRequests.map((r) => ({
+            id: r._id,
+            studentId: r.studentId,
+            title: `طلب شهادة (${r.certificateType})`,
+            subtitle: `طالب: ${r.studentId} • مرجع: ${r.requestReference || ''}`,
+            status: r.requestStatus,
+            url: `/admin/requests?search=${encodeURIComponent(r.studentId)}`,
+          })),
+          clearances: clearances.map((c) => ({
+            id: c._id,
+            studentId: c.studentId,
+            title: `إخلاء طرف (${c.studentId})`,
+            subtitle: `الحالة: ${c.overallStatus}`,
+            status: c.overallStatus,
+            url: `/admin/clearance?search=${encodeURIComponent(c.studentId)}`,
+          })),
+          verifications: verifications.map((v) => {
+            const comp = v.companyId as any;
+            return {
+              id: v._id,
+              referenceNumber: v.referenceNumber,
+              title: `طلب تحقق (${comp?.companyName || v.candidateName || 'فردي / جهة خارجية'})`,
+              subtitle: `مرجع: ${v.referenceNumber} • سيريال: ${v.certificateSerialNumber}`,
+              status: v.verificationStatus,
+              url: `/admin/verifications?search=${encodeURIComponent(v.referenceNumber)}`,
+            };
+          }),
+          companies: companies.map((comp) => ({
+            id: comp._id,
+            title: comp.companyName,
+            subtitle: `سجل: ${comp.registrationNumber} • ${comp.accountStatus}`,
+            status: comp.accountStatus,
+            url: `/admin/verifications?search=${encodeURIComponent(comp.companyName)}`,
+          })),
+        },
+      });
     } catch (err) {
       next(err);
     }

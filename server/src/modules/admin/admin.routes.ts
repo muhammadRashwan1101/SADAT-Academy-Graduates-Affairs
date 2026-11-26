@@ -7,6 +7,12 @@ const router = Router();
 const controller = new AdminController();
 
 router.use(authenticate);
+
+// Global multi-model search for anyone/anything in the system (accessible by admin & reviewer)
+router.get('/global-search', requireRoles('admin', 'department_reviewer'), (req, res, next) =>
+  controller.globalSearch(req, res, next)
+);
+
 router.use(requireRoles('admin'));
 
 router.get('/users', (req, res, next) => controller.listUsers(req, res, next));

@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
+import api from '../../services/api';
 import { NotificationBell } from '../feedback/NotificationBell';
 import {
   GraduationCap,
@@ -28,6 +29,9 @@ import {
   Layers,
   Inbox,
   User,
+  Loader2,
+  ArrowRight,
+  ExternalLink,
 } from 'lucide-react';
 import Logo from '../../assets/logo.jpg';
 
@@ -38,6 +42,82 @@ export const AppLayout: React.FC = () => {
   const navigate = useNavigate();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [headerSearchQuery, setHeaderSearchQuery] = useState('');
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [isSearching, setIsSearching] = useState(false);
+  const [searchResults, setSearchResults] = useState<{
+    students: any[];
+    certificateRequests: any[];
+    clearances: any[];
+    verifications: any[];
+    companies: any[];
+    totalResults: number;
+  }>({
+    students: [],
+    certificateRequests: [],
+    clearances: [],
+    verifications: [],
+    companies: [],
+    totalResults: 0,
+  });
+
+  const searchContainerRef = useRef<HTMLDivElement>(null);
+  const isAdmin = user?.role === 'admin' || user?.role === 'department_reviewer';
+
+  // Debounced global search effect
+  useEffect(() => {
+    const q = headerSearchQuery.trim();
+    if (!q || q.length < 2) {
+      setSearchResults({
+        students: [],
+        certificateRequests: [],
+        clearances: [],
+        verifications: [],
+        companies: [],
+        totalResults: 0,
+      });
+      setIsSearching(false);
+      return;
+    }
+
+    if (!isAdmin) return;
+
+    setIsSearching(true);
+    const debounceTimer = setTimeout(async () => {
+      try {
+        const res = await api.get('/admin/global-search', { params: { q } });
+        if (res.data?.success) {
+          setSearchResults(res.data.data);
+          setIsSearchOpen(true);
+        }
+      } catch (err) {
+        console.error('Header global search error:', err);
+      } finally {
+        setIsSearching(false);
+      }
+    }, 300);
+
+    return () => clearTimeout(debounceTimer);
+  }, [headerSearchQuery, isAdmin]);
+
+  // Click outside and escape listener
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (searchContainerRef.current && !searchContainerRef.current.contains(e.target as Node)) {
+        setIsSearchOpen(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsSearchOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, []);
 
   const handleLogout = () => {
     logout();
@@ -47,6 +127,7 @@ export const AppLayout: React.FC = () => {
   const handleHeaderSearch = (e: React.FormEvent) => {
     e.preventDefault();
     if (!headerSearchQuery.trim()) return;
+    setIsSearchOpen(false);
     if (user?.role === 'admin' || user?.role === 'department_reviewer') {
       navigate(`/admin/graduates?search=${encodeURIComponent(headerSearchQuery.trim())}`);
     } else {
@@ -54,7 +135,11 @@ export const AppLayout: React.FC = () => {
     }
   };
 
-  const isAdmin = user?.role === 'admin' || user?.role === 'department_reviewer';
+  const handleSelectResult = (url: string) => {
+    setIsSearchOpen(false);
+    setHeaderSearchQuery('');
+    navigate(url);
+  };
 
   // Navigation Items
   const studentNavItems = [
@@ -136,24 +221,236 @@ export const AppLayout: React.FC = () => {
             </Link>
           </div>
 
-          {/* Center: Global Search Input */}
-          <div className="flex-1 max-w-xl mx-2">
+          {/* Center: Global Debounced Search Input with Categorized Results Dropdown */}
+          <div ref={searchContainerRef} className="flex-1 max-w-xl mx-2 relative">
             <form onSubmit={handleHeaderSearch} className="relative w-full">
               <input
                 type="text"
                 value={headerSearchQuery}
                 onChange={(e) => setHeaderSearchQuery(e.target.value)}
-                placeholder="بحث بالرقم القومي أو كود الطالب..."
-                className="w-full h-10 pr-10 pl-4 rounded-xl text-xs bg-[#F1F5F9] border border-transparent focus:border-slate-300 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F203C]/20 transition-all text-slate-800 placeholder-slate-400"
+                onFocus={() => {
+                  if (searchResults.totalResults > 0) setIsSearchOpen(true);
+                }}
+                placeholder={isAdmin ? "بحث شامل (أي طالب، كود، شهادة، إخلاء طرف، شركة)..." : "بحث بالرقم القومي أو كود الطالب..."}
+                className="w-full h-10 pr-10 pl-9 rounded-xl text-xs bg-[#F1F5F9] border border-transparent focus:border-slate-300 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F203C]/20 transition-all text-slate-800 placeholder-slate-400"
               />
               <button
                 type="submit"
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#0F203C] transition-colors"
                 title="بحث"
               >
-                <Search className="w-4 h-4" />
+                {isSearching ? (
+                  <Loader2 className="w-4 h-4 animate-spin text-[#0F203C]" />
+                ) : (
+                  <Search className="w-4 h-4" />
+                )}
               </button>
+              {headerSearchQuery && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setHeaderSearchQuery('');
+                    setIsSearchOpen(false);
+                  }}
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5 rounded-full hover:bg-slate-200"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
             </form>
+
+            {/* Global Search Results Dropdown */}
+            {isAdmin && isSearchOpen && headerSearchQuery.trim().length >= 2 && (
+              <div className="absolute top-12 right-0 left-0 bg-white rounded-2xl border border-slate-200 shadow-2xl z-50 max-h-[480px] overflow-y-auto divide-y divide-slate-100 text-right animate-in fade-in slide-in-from-top-2 duration-150">
+                {/* Header bar */}
+                <div className="p-3 bg-slate-50/80 flex items-center justify-between text-xs">
+                  <span className="font-bold text-slate-700">نتائج البحث في النظام</span>
+                  <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700">
+                    {searchResults.totalResults} نتيجة
+                  </span>
+                </div>
+
+                {isSearching ? (
+                  <div className="py-10 text-center text-xs text-slate-400 flex items-center justify-center gap-2">
+                    <Loader2 className="w-4 h-4 animate-spin text-[#0F203C]" />
+                    <span>جاري البحث في كافة السجلات...</span>
+                  </div>
+                ) : searchResults.totalResults === 0 ? (
+                  <div className="py-8 text-center text-xs text-slate-400">
+                    لم يتم العثور على أي بيانات مطابقة لـ &quot;{headerSearchQuery}&quot;
+                  </div>
+                ) : (
+                  <div className="p-2 space-y-3">
+                    {/* 1. Students / Graduates */}
+                    {searchResults.students.length > 0 && (
+                      <div>
+                        <div className="px-2 py-1 text-[11px] font-bold text-slate-400 flex items-center gap-1.5">
+                          <GraduationCap className="w-3.5 h-3.5 text-sadat-navy" />
+                          <span>الطلاب والخريجون ({searchResults.students.length})</span>
+                        </div>
+                        <div className="space-y-1 mt-1">
+                          {searchResults.students.map((st) => (
+                            <button
+                              key={st.id}
+                              type="button"
+                              onClick={() => handleSelectResult(st.url)}
+                              className="w-full text-right p-2.5 rounded-xl hover:bg-slate-50 transition-colors flex items-center justify-between group border border-transparent hover:border-slate-100"
+                            >
+                              <div className="flex-1 min-w-0">
+                                <div className="font-bold text-xs text-slate-900 group-hover:text-sadat-navy">
+                                  {st.title}
+                                </div>
+                                <div className="text-[11px] text-slate-500 truncate mt-0.5">
+                                  {st.subtitle} {st.email ? `• ${st.email}` : ''}
+                                </div>
+                              </div>
+                              <span className="text-[10px] font-mono px-2 py-0.5 bg-blue-50 text-blue-700 rounded-md font-bold shrink-0 mr-2">
+                                فتح الملف الأكاديمي
+                              </span>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* 2. Certificate Requests */}
+                    {searchResults.certificateRequests.length > 0 && (
+                      <div>
+                        <div className="px-2 py-1 text-[11px] font-bold text-slate-400 flex items-center gap-1.5 border-t border-slate-100 pt-2">
+                          <FileText className="w-3.5 h-3.5 text-blue-600" />
+                          <span>طلبات استخراج الشهادات ({searchResults.certificateRequests.length})</span>
+                        </div>
+                        <div className="space-y-1 mt-1">
+                          {searchResults.certificateRequests.map((req) => (
+                            <button
+                              key={req.id}
+                              type="button"
+                              onClick={() => handleSelectResult(req.url)}
+                              className="w-full text-right p-2.5 rounded-xl hover:bg-slate-50 transition-colors flex items-center justify-between group"
+                            >
+                              <div>
+                                <div className="font-bold text-xs text-slate-900 group-hover:text-sadat-navy">
+                                  {req.title}
+                                </div>
+                                <div className="text-[11px] text-slate-500 mt-0.5">{req.subtitle}</div>
+                              </div>
+                              <span className="text-[10px] px-2 py-0.5 bg-slate-100 text-slate-700 rounded font-bold shrink-0 mr-2">
+                                {req.status}
+                              </span>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* 3. Clearances */}
+                    {searchResults.clearances.length > 0 && (
+                      <div>
+                        <div className="px-2 py-1 text-[11px] font-bold text-slate-400 flex items-center gap-1.5 border-t border-slate-100 pt-2">
+                          <FileCheck2 className="w-3.5 h-3.5 text-emerald-600" />
+                          <span>إخلاء الطرف ({searchResults.clearances.length})</span>
+                        </div>
+                        <div className="space-y-1 mt-1">
+                          {searchResults.clearances.map((c) => (
+                            <button
+                              key={c.id}
+                              type="button"
+                              onClick={() => handleSelectResult(c.url)}
+                              className="w-full text-right p-2.5 rounded-xl hover:bg-slate-50 transition-colors flex items-center justify-between group"
+                            >
+                              <div>
+                                <div className="font-bold text-xs text-slate-900 group-hover:text-sadat-navy">
+                                  {c.title}
+                                </div>
+                                <div className="text-[11px] text-slate-500 mt-0.5">{c.subtitle}</div>
+                              </div>
+                              <span className="text-[10px] px-2 py-0.5 bg-slate-100 text-slate-700 rounded font-bold shrink-0 mr-2">
+                                {c.status}
+                              </span>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* 4. Verifications */}
+                    {searchResults.verifications.length > 0 && (
+                      <div>
+                        <div className="px-2 py-1 text-[11px] font-bold text-slate-400 flex items-center gap-1.5 border-t border-slate-100 pt-2">
+                          <ShieldCheck className="w-3.5 h-3.5 text-amber-600" />
+                          <span>طلبات التحقق ({searchResults.verifications.length})</span>
+                        </div>
+                        <div className="space-y-1 mt-1">
+                          {searchResults.verifications.map((v) => (
+                            <button
+                              key={v.id}
+                              type="button"
+                              onClick={() => handleSelectResult(v.url)}
+                              className="w-full text-right p-2.5 rounded-xl hover:bg-slate-50 transition-colors flex items-center justify-between group"
+                            >
+                              <div>
+                                <div className="font-bold text-xs text-slate-900 group-hover:text-sadat-navy">
+                                  {v.title}
+                                </div>
+                                <div className="text-[11px] text-slate-500 mt-0.5">{v.subtitle}</div>
+                              </div>
+                              <span className="text-[10px] px-2 py-0.5 bg-slate-100 text-slate-700 rounded font-bold shrink-0 mr-2">
+                                {v.status}
+                              </span>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* 5. Companies */}
+                    {searchResults.companies.length > 0 && (
+                      <div>
+                        <div className="px-2 py-1 text-[11px] font-bold text-slate-400 flex items-center gap-1.5 border-t border-slate-100 pt-2">
+                          <Building2 className="w-3.5 h-3.5 text-indigo-600" />
+                          <span>الشركات والمؤسسات ({searchResults.companies.length})</span>
+                        </div>
+                        <div className="space-y-1 mt-1">
+                          {searchResults.companies.map((comp) => (
+                            <button
+                              key={comp.id}
+                              type="button"
+                              onClick={() => handleSelectResult(comp.url)}
+                              className="w-full text-right p-2.5 rounded-xl hover:bg-slate-50 transition-colors flex items-center justify-between group"
+                            >
+                              <div>
+                                <div className="font-bold text-xs text-slate-900 group-hover:text-sadat-navy">
+                                  {comp.title}
+                                </div>
+                                <div className="text-[11px] text-slate-500 mt-0.5">{comp.subtitle}</div>
+                              </div>
+                              <span className="text-[10px] px-2 py-0.5 bg-slate-100 text-slate-700 rounded font-bold shrink-0 mr-2">
+                                {comp.status}
+                              </span>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* Footer action */}
+                <div className="p-2.5 bg-slate-50/80 text-center">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsSearchOpen(false);
+                      navigate(`/admin/graduates?search=${encodeURIComponent(headerSearchQuery.trim())}`);
+                    }}
+                    className="text-xs font-bold text-sadat-navy hover:underline inline-flex items-center gap-1.5"
+                  >
+                    <span>عرض كافة نتائج الطلاب والخريجين</span>
+                    <ExternalLink className="w-3 h-3" />
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Left Controls */}

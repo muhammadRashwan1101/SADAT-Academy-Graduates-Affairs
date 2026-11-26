@@ -19,12 +19,20 @@ import { LocalAuthenticationAdapter } from '../integrations/AuthenticationAdapte
 import { generateCertificatePdf } from '../modules/certificates/pdf.generator';
 import { generateCertificateSerialNumber, generateQrCodeDataUrl } from '../utils/helpers';
 import { config } from '../config/env';
+import { seedExtendedData } from './seedExtended';
 
 const authAdapter = new LocalAuthenticationAdapter();
 
 export async function runSeed() {
   console.log('[Seed] Starting database seeding for Sadat Academy...');
   await connectDB();
+
+  const currentDbName = mongoose.connection.name.toLowerCase();
+  if (config.env === 'test' && currentDbName === 'sadat_academy_db') {
+    const errMsg = '[CRITICAL SAFETY VIOLATION] Refusing to execute seed deletion on primary database "sadat_academy_db" during test execution!';
+    console.error(errMsg);
+    throw new Error(errMsg);
+  }
 
   // Clear existing collections
   await Promise.all([
@@ -700,6 +708,14 @@ export async function runSeed() {
     entityId: 'SEED_RUN',
     notes: 'Initialized production-grade seed data for Sadat Academy Graduates Affairs Platform',
     timestamp: new Date(),
+  });
+
+  // Seed rich multi-year extended dataset (additional graduates, corporate partners, requests, clearances)
+  await seedExtendedData(adminUser, {
+    student: reviewerStudent,
+    finance: reviewerFinance,
+    library: reviewerLibrary,
+    military: reviewerMilitary,
   });
 
   console.log('[Seed] Seeding completed successfully!');

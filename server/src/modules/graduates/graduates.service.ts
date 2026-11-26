@@ -1,4 +1,5 @@
 import { Graduate } from '../../models/Graduate';
+import { User } from '../../models/User';
 import { DocumentRecord } from '../../models/Document';
 import { Clearance } from '../../models/Clearance';
 import { Certificate } from '../../models/Certificate';
@@ -57,12 +58,19 @@ export class GraduatesService {
     const filter: any = {};
 
     if (query.searchTerm) {
-      const regex = new RegExp(query.searchTerm.trim(), 'i');
+      const term = query.searchTerm.trim();
+      const regex = new RegExp(term, 'i');
+
+      // Also search by student User email
+      const matchingUsers = await User.find({ email: regex, role: 'student' }).select('_id');
+      const userIds = matchingUsers.map((u) => u._id);
+
       filter.$or = [
         { 'personalInformation.fullNameAr': regex },
         { 'personalInformation.fullNameEn': regex },
         { studentId: regex },
         { nationalId: regex },
+        ...(userIds.length > 0 ? [{ userId: { $in: userIds } }] : []),
       ];
     }
 

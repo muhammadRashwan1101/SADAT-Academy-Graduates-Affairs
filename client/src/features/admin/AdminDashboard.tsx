@@ -37,7 +37,8 @@ export const AdminDashboard: React.FC = () => {
   const [metrics, setMetrics] = useState<DashboardMetrics | null>(null);
   const [pendingDocsTotal, setPendingDocsTotal] = useState<number>(0);
   const [isLoading, setIsLoading] = useState(true);
-  const [nationalIdQuery, setNationalIdQuery] = useState('');
+  const [studentSearchQuery, setStudentSearchQuery] = useState('');
+  const [isSearchingStudent, setIsSearchingStudent] = useState(false);
   const [queryError, setQueryError] = useState('');
 
   /* ── Fetch dashboard data ─────────────────────────────────────────────── */
@@ -71,16 +72,41 @@ export const AdminDashboard: React.FC = () => {
 
   const adminGreetingName = user?.name ? user.name.split(' ')[0] : 'د. نادية';
 
-  /* ── Quick search ─────────────────────────────────────────────────────── */
-  const handleQuickSearch = (e: React.FormEvent) => {
+  /* ── Quick search (by Student ID or Email, navigating directly to opened profile) ── */
+  const handleQuickSearch = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!nationalIdQuery.trim()) return;
-    if (nationalIdQuery.trim().length !== 14) {
-      setQueryError('يجب أن يتكون الرقم القومي من ١٤ رقماً');
+    const query = studentSearchQuery.trim();
+    if (!query) {
+      setQueryError('يرجى إدخال كود الطالب أو البريد الإلكتروني أو الرقم القومي');
       return;
     }
-    setQueryError('');
-    navigate(`/admin/graduates?nationalId=${nationalIdQuery.trim()}`);
+
+    try {
+      setIsSearchingStudent(true);
+      setQueryError('');
+      const res = await api.get('/graduates/search', { params: { q: query, limit: 5 } });
+      if (res.data?.success && res.data.data.graduates?.length > 0) {
+        const grads = res.data.data.graduates;
+        const queryLower = query.toLowerCase();
+        // Prioritize exact match on studentId, email, or nationalId
+        const match =
+          grads.find((g: any) =>
+            g.studentId?.toLowerCase() === queryLower ||
+            (g.userId as any)?.email?.toLowerCase() === queryLower ||
+            g.nationalId === query
+          ) || grads[0];
+
+        // Navigate directly to student academic profile already opened
+        navigate(`/admin/graduates?openStudentId=${encodeURIComponent(match.studentId)}`);
+      } else {
+        setQueryError('لم يتم العثور على خريج مطابق لكود الطالب أو البريد الإلكتروني المدخل');
+      }
+    } catch (err: any) {
+      console.error('Quick student search error:', err);
+      setQueryError('تعذر إجراء الاستعلام حالياً. يرجى إعادة المحاولة.');
+    } finally {
+      setIsSearchingStudent(false);
+    }
   };
 
   /* ── Loading state ────────────────────────────────────────────────────── */
@@ -392,7 +418,7 @@ export const AdminDashboard: React.FC = () => {
               </h4>
             </div>
             <p className="text-xs text-slate-500 mb-3">
-              أدخل الرقم القومي المكون من ١٤ رقماً للوصول اللحظي لملف الخريج وحالته الأكاديمية
+              أدخل كود الطالب (مثل STD-2024-001) أو البريد الإلكتروني أو الرقم القومي لفتح الملف الأكاديمي مباشرة
             </p>
             <form onSubmit={handleQuickSearch} className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
               <div className="relative flex-1">
@@ -402,12 +428,10 @@ export const AdminDashboard: React.FC = () => {
                 />
                 <input
                   type="text"
-                  inputMode="numeric"
-                  maxLength={14}
-                  placeholder="الرقم القومي (١٤ رقم)"
-                  value={nationalIdQuery}
+                  placeholder="كود الطالب أو البريد الإلكتروني (STD-2024-001 أو student@sadat.edu.eg)..."
+                  value={studentSearchQuery}
                   onChange={(e) => {
-                    setNationalIdQuery(e.target.value.replace(/\D/g, ''));
+                    setStudentSearchQuery(e.target.value);
                     setQueryError('');
                   }}
                   className="w-full h-11 pr-11 pl-4 rounded-xl text-xs bg-[#F1F5F9] border border-transparent focus:border-slate-300 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F203C]/20 transition-all font-mono text-slate-900"
@@ -415,10 +439,15 @@ export const AdminDashboard: React.FC = () => {
               </div>
               <button
                 type="submit"
-                className="h-11 px-6 rounded-xl font-bold text-xs text-white bg-[#0F203C] hover:bg-[#1A365D] flex items-center justify-center gap-2 shrink-0 shadow-xs transition-colors font-cairo"
+                disabled={isSearchingStudent}
+                className="h-11 px-6 rounded-xl font-bold text-xs text-white bg-[#0F203C] hover:bg-[#1A365D] disabled:opacity-50 flex items-center justify-center gap-2 shrink-0 shadow-xs transition-colors font-cairo"
               >
-                <Icon name="search" className="text-base" />
-                <span>استعلام فوري</span>
+                {isSearchingStudent ? (
+                  <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                ) : (
+                  <Icon name="search" className="text-base" />
+                )}
+                <span>{isSearchingStudent ? 'جاري الاستعلام...' : 'استعلام فوري'}</span>
               </button>
             </form>
             {queryError && (

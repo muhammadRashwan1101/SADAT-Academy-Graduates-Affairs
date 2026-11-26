@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import api from '../../services/api';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { Modal } from '../../components/common/Modal';
@@ -16,11 +17,12 @@ import {
 } from 'lucide-react';
 
 export const GraduateRecordsPage: React.FC = () => {
+  const [searchParams] = useSearchParams();
   const [graduates, setGraduates] = useState<any[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
-  const [searchTerm, setSearchTerm] = useState('');
+  const [searchTerm, setSearchTerm] = useState(searchParams.get('search') || searchParams.get('q') || '');
   const [yearFilter, setYearFilter] = useState('');
   const [facultyFilter, setFacultyFilter] = useState('');
   const [isLoading, setIsLoading] = useState(true);
@@ -30,11 +32,11 @@ export const GraduateRecordsPage: React.FC = () => {
   const [dossierDetails, setDossierDetails] = useState<any>(null);
   const [isLoadingDossier, setIsLoadingDossier] = useState(false);
 
-  const fetchGraduates = async () => {
+  const fetchGraduates = async (queryTerm = searchTerm) => {
     try {
       setIsLoading(true);
       const params: any = { page, limit: 15 };
-      if (searchTerm) params.q = searchTerm;
+      if (queryTerm) params.q = queryTerm;
       if (yearFilter) params.year = yearFilter;
       if (facultyFilter) params.faculty = facultyFilter;
 
@@ -55,6 +57,46 @@ export const GraduateRecordsPage: React.FC = () => {
     fetchGraduates();
   }, [page, yearFilter, facultyFilter]);
 
+  // Handle URL parameters for automatic dossier opening (e.g. from Dashboard or Title Bar search)
+  useEffect(() => {
+    const handleUrlOpen = async () => {
+      const openStdId = searchParams.get('openStudentId');
+      const openGradId = searchParams.get('openId');
+      const qParam = searchParams.get('search') || searchParams.get('q');
+
+      if (qParam && qParam !== searchTerm) {
+        setSearchTerm(qParam);
+        fetchGraduates(qParam);
+      }
+
+      if (openGradId) {
+        handleOpenDossier({ _id: openGradId });
+      } else if (openStdId) {
+        setSearchTerm(openStdId);
+        try {
+          setIsLoading(true);
+          const res = await api.get('/graduates/search', { params: { q: openStdId, limit: 5 } });
+          if (res.data.success && res.data.data.graduates.length > 0) {
+            const found =
+              res.data.data.graduates.find(
+                (g: any) => g.studentId?.toUpperCase() === openStdId.toUpperCase()
+              ) || res.data.data.graduates[0];
+            setGraduates(res.data.data.graduates);
+            setTotal(res.data.data.total);
+            setTotalPages(res.data.data.totalPages);
+            handleOpenDossier(found);
+          }
+        } catch (err) {
+          console.error('Failed to auto-open graduate dossier from URL:', err);
+        } finally {
+          setIsLoading(false);
+        }
+      }
+    };
+
+    handleUrlOpen();
+  }, [searchParams]);
+
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setPage(1);
@@ -68,6 +110,9 @@ export const GraduateRecordsPage: React.FC = () => {
       const res = await api.get(`/graduates/${grad._id}`);
       if (res.data.success) {
         setDossierDetails(res.data.data);
+        if (res.data.data?.graduate) {
+          setSelectedGraduate(res.data.data.graduate);
+        }
       }
     } catch (err) {
       console.error(err);
