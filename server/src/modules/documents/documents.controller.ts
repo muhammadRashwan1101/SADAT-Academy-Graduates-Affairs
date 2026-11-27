@@ -19,7 +19,7 @@ export class DocumentsController {
         throw new BadRequestError('يرجى اختيار ملف لرفعه');
       }
 
-      const { documentType, title } = req.body;
+      const { documentType, title, uploadReason } = req.body;
       if (!documentType || !title) {
         throw new BadRequestError('نوع المستند وعنوانه مطلوبان');
       }
@@ -40,11 +40,14 @@ export class DocumentsController {
 
       const relativeUrl = `/uploads/documents/${req.file.filename}`;
 
+      const trimmedReason = typeof uploadReason === 'string' && uploadReason.trim() ? uploadReason.trim() : undefined;
+
       const doc = await DocumentRecord.create({
         ownerId,
         ownerType,
         documentType,
         title,
+        uploadReason: trimmedReason,
         originalFileName: req.file.originalname,
         filePath: req.file.path,
         fileUrl: relativeUrl,
@@ -75,7 +78,7 @@ export class DocumentsController {
           const notificationsToCreate = adminUsers.map((admin) => ({
             recipientId: admin._id,
             title: 'مستند جديد يتطلب المراجعة',
-            message: `رفع الخريج ${graduateName} (${studentId}) مستنداً جديداً: "${title}" من نوع "${documentType}". يرجى المراجعة والاعتماد.`,
+            message: `رفع الخريج ${graduateName} (${studentId}) مستنداً جديداً: "${title}" من نوع "${documentType}"${trimmedReason ? ` — سبب الرفع: ${trimmedReason}` : ''}. يرجى المراجعة والاعتماد.`,
             type: 'info' as const,
             relatedEntity: {
               entityType: 'DocumentRecord',
@@ -110,9 +113,10 @@ export class DocumentsController {
         filter.reviewStatus = status;
       }
 
-      const [docs, total] = await Promise.all([
+      const [docs, total, pendingCount] = await Promise.all([
         DocumentRecord.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limitNum),
         DocumentRecord.countDocuments(filter),
+        DocumentRecord.countDocuments({ ownerType: 'graduate', reviewStatus: 'pending' }),
       ]);
 
       // Enrich with graduate info
@@ -138,7 +142,7 @@ export class DocumentsController {
 
       res.json({
         success: true,
-        data: { documents: enriched, total, page: pageNum, totalPages: Math.ceil(total / limitNum) },
+        data: { documents: enriched, total, pendingCount, page: pageNum, totalPages: Math.ceil(total / limitNum) },
       });
     } catch (err) {
       next(err);

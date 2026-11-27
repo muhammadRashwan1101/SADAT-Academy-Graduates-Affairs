@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../../services/api';
 import { StatusBadge } from '../../components/common/StatusBadge';
+import { SadatLoader } from '../../components/common/SadatLoader';
 import {
   Clock,
   FileText,
@@ -74,10 +75,7 @@ export const MyRequestsPage: React.FC = () => {
       </div>
 
       {isLoading ? (
-        <div className="py-20 text-center">
-          <div className="animate-spin w-10 h-10 border-4 border-sadat-navy border-t-transparent rounded-full mx-auto mb-4" />
-          <p className="text-sm text-slate-500 font-medium">جاري تحميل سجل الطلبات...</p>
-        </div>
+        <SadatLoader message="جاري تحميل سجل الطلبات..." />
       ) : requests.length === 0 ? (
         <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center text-slate-400">
           <Clock className="w-12 h-12 mx-auto mb-3 opacity-30" />

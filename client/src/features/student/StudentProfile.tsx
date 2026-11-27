@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../../services/api';
+import { SadatLoader } from '../../components/common/SadatLoader';
 import {
   GraduationCap,
   User,
@@ -68,12 +69,7 @@ export const StudentProfile: React.FC = () => {
   };
 
   if (isLoading) {
-    return (
-      <div className="py-20 text-center">
-        <div className="animate-spin w-10 h-10 border-4 border-sadat-navy border-t-transparent rounded-full mx-auto mb-4" />
-        <p className="text-sm text-slate-500 font-medium">جاري تحميل الملف الأكاديمي للخريج...</p>
-      </div>
-    );
+    return <SadatLoader message="جاري تحميل الملف الأكاديمي للخريج..." />;
   }
 
   const acad = profile?.academicInformation || {};

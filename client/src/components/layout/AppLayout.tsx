@@ -4,8 +4,11 @@ import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import api from '../../services/api';
 import { NotificationBell } from '../feedback/NotificationBell';
+import { GraduatesAssistantChat } from '../student/GraduatesAssistantChat';
+import { navigateToCareerPortal } from '../../utils/careerPortal';
 import {
   GraduationCap,
+  Briefcase,
   LayoutDashboard,
   UserCheck,
   FileText,
@@ -36,7 +39,7 @@ import {
 import Logo from '../../assets/logo.jpg';
 
 export const AppLayout: React.FC = () => {
-  const { user, logout } = useAuth();
+  const { user, profile, token, logout } = useAuth();
   const { language, toggleLanguage } = useLanguage();
   const location = useLocation();
   const navigate = useNavigate();
@@ -150,7 +153,7 @@ export const AppLayout: React.FC = () => {
     { to: '/student/request-certificate', label: 'طلب استخراج شهادة', icon: FilePlus },
     { to: '/student/requests', label: 'طلباتي ومتابعتها', icon: Clock },
     { to: '/student/certificates', label: 'شهاداتي الرسمية الصادرة', icon: Award },
-    { to: '/student/delegation', label: 'طلب تفويض استلام', icon: Users2 },
+    { to: '/student/delegation', label: 'طلب توكيل استلام', icon: Users2 },
     { to: '/student/corrections', label: 'طلب تصحيح بيانات أكاديمية', icon: FileEdit },
   ];
 
@@ -159,8 +162,8 @@ export const AppLayout: React.FC = () => {
     { to: '/admin/graduates', label: 'سجلات وقوائم الخريجين', icon: Search },
     { to: '/admin/requests', label: 'طلبات استخراج الشهادات', icon: FileText },
     { to: '/admin/clearance', label: 'متابعة إخلاء الطرف', icon: FileCheck2 },
-    { to: '/admin/delegations', label: 'التفويضات والتوكيلات', icon: Users2 },
-    { to: '/admin/corrections', label: 'تذاكر تصحيح البيانات', icon: FileEdit },
+    { to: '/admin/delegations', label: 'التوكيلات الرسمية', icon: Users2 },
+    { to: '/admin/corrections', label: 'مذكرات تصحيح البيانات', icon: FileEdit },
     { to: '/admin/analytics', label: 'تقارير الجودة ومجلس الأكاديمية', icon: BarChart3 },
     { to: '/admin/document-reviews', label: 'مراجعة المستندات الواردة', icon: Inbox },
     { to: '/admin/verifications', label: 'استعلامات وتدقيق الشركات', icon: Building2 },
@@ -547,6 +550,33 @@ export const AppLayout: React.FC = () => {
                 );
               })}
             </nav>
+
+            {user?.role === 'student' && (
+              <div className="px-3 pb-3 space-y-1.5 border-t border-slate-100 pt-3">
+                <p className="px-2 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                  بوابات الطالب
+                </p>
+                <button
+                  type="button"
+                  onClick={() => navigateToCareerPortal(user, profile, token)}
+                  className="w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-gradient-to-r from-sadat-navy to-sadat-blue text-white hover:opacity-95 shadow-sm transition-all"
+                >
+                  <span className="flex items-center gap-2.5 truncate">
+                    <Briefcase className="w-4 h-4 text-amber-300 shrink-0" />
+                    <span className="truncate">البوابة المهنية الذكية</span>
+                  </span>
+                  <ExternalLink className="w-3.5 h-3.5 shrink-0 text-amber-300" />
+                </button>
+                <Link
+                  to="/portal"
+                  onClick={() => setIsSidebarOpen(false)}
+                  className="w-full flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 hover:text-[#0F203C] transition-colors"
+                >
+                  <Layers className="w-4 h-4 text-slate-400 shrink-0" />
+                  <span>تبديل البوابة (الاختيار)</span>
+                </Link>
+              </div>
+            )}
           </div>
 
           {/* Bottom Sidebar Status: Government / SCU API Connection */}
@@ -578,6 +608,9 @@ export const AppLayout: React.FC = () => {
           <Outlet />
         </main>
       </div>
+
+      {/* Student AI Assistant Chatbot */}
+      {user?.role === 'student' && <GraduatesAssistantChat />}
     </div>
   );
 };

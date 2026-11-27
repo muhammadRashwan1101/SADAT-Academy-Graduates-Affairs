@@ -6,6 +6,7 @@ export interface IDocumentRecord extends MongooseDoc {
   ownerType: 'graduate' | 'company' | 'admin';
   documentType: DocumentType;
   title: string;
+  uploadReason?: string;
   originalFileName: string;
   filePath: string;
   fileUrl: string;
@@ -41,6 +42,7 @@ const DocumentSchema = new Schema<IDocumentRecord>(
       index: true,
     },
     title: { type: String, required: true, trim: true },
+    uploadReason: { type: String, trim: true },
     originalFileName: { type: String, required: true },
     filePath: { type: String, required: true },
     fileUrl: { type: String, required: true },

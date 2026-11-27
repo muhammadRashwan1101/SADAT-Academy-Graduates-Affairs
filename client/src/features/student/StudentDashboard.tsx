@@ -4,6 +4,7 @@ import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { StatCard } from '../../components/common/StatCard';
+import { SadatLoader } from '../../components/common/SadatLoader';
 import {
   GraduationCap,
   FileCheck2,
@@ -59,12 +60,7 @@ export const StudentDashboard: React.FC = () => {
   }, []);
 
   if (isLoading) {
-    return (
-      <div className="py-20 text-center">
-        <div className="animate-spin w-10 h-10 border-4 border-sadat-navy border-t-transparent rounded-full mx-auto mb-4" />
-        <p className="text-sm text-slate-500 font-medium">جاري تحميل ملف الخريج وخدمات الأكاديمية...</p>
-      </div>
-    );
+    return <SadatLoader message="جاري تحميل ملف الخريج وخدمات الأكاديمية..." />;
   }
 
   const isClearanceComplete = clearanceData?.overallStatus === 'completed';
@@ -309,7 +305,7 @@ export const StudentDashboard: React.FC = () => {
                 <GraduationCap className="w-5 h-5" />
               </div>
               <div className="text-right">
-                <div className="text-xs font-bold">تفويض شخص لاستلام الشهادة</div>
+                <div className="text-xs font-bold">توكيل شخص لاستلام الشهادة</div>
                 <div className="text-[10px] text-slate-500">توكيل رسمي أو درجة قرابة أولى</div>
               </div>
             </Link>

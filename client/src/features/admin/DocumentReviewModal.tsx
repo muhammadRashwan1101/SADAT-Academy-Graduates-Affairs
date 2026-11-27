@@ -162,6 +162,12 @@ export const DocumentReviewModal: React.FC<Props> = ({ document: doc, onClose, o
               </div>
               <p className="font-bold text-slate-900 text-sm">{doc.title}</p>
               <p className="text-xs text-slate-500">{DOC_TYPE_LABELS[doc.documentType] || doc.documentType}</p>
+              {doc.uploadReason && (
+                <div className="p-2 bg-sky-50 border border-sky-200 rounded-lg text-xs text-sadat-navy">
+                  <span className="font-bold block text-[11px] text-sadat-blue">سبب الرفع الموضح من الخريج:</span>
+                  <span className="font-semibold">{doc.uploadReason}</span>
+                </div>
+              )}
               <div className="flex items-center gap-1 text-xs text-slate-400">
                 <Calendar className="w-3 h-3" />
                 {new Date(doc.createdAt).toLocaleDateString('ar-EG', {

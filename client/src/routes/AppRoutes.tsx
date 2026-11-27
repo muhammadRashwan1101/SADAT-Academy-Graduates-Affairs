@@ -10,6 +10,7 @@ import { UnauthorizedPage } from '../features/auth/UnauthorizedPage';
 import { PublicVerificationPage } from '../features/verification/PublicVerificationPage';
 
 // Student
+import { StudentPortalSelector } from '../features/student/StudentPortalSelector';
 import { StudentDashboard } from '../features/student/StudentDashboard';
 import { StudentProfile } from '../features/student/StudentProfile';
 import { ClearanceTracking } from '../features/student/ClearanceTracking';
@@ -45,7 +46,7 @@ export const AppRoutes: React.FC = () => {
     if (!token || !user) return <Navigate to="/login" replace />;
     if (user.role === 'admin' || user.role === 'department_reviewer') return <Navigate to="/admin" replace />;
     if (user.role === 'company') return <Navigate to="/company" replace />;
-    return <Navigate to="/student" replace />;
+    return <Navigate to="/portal" replace />;
   };
 
   return (
@@ -59,8 +60,9 @@ export const AppRoutes: React.FC = () => {
       <Route path="/verify/:serialNumber" element={<PublicVerificationPage />} />
       <Route path="/unauthorized" element={<UnauthorizedPage />} />
 
-      {/* Student Portal (Protected) */}
+      {/* Student Portal Entry & Graduates Affairs (Protected) */}
       <Route element={<ProtectedRoute allowedRoles={['student']} />}>
+        <Route path="/portal" element={<StudentPortalSelector />} />
         <Route element={<AppLayout />}>
           <Route path="/student" element={<StudentDashboard />} />
           <Route path="/student/profile" element={<StudentProfile />} />

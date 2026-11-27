@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import api from '../../services/api';
 import { StatusBadge } from '../../components/common/StatusBadge';
+import { SadatLoader } from '../../components/common/SadatLoader';
 import {
   FileText,
   AlertCircle,
@@ -48,14 +49,14 @@ const CERTIFICATE_OPTIONS: Array<{
     type: 'temporary_certificate',
     titleAr: 'شهادة تخرج مؤقتة / إفادة نجاح',
     titleEn: 'Provisional Graduation Statement',
-    description: 'إفادة رسمية عاجلة صالحة لمدة 6 أشهر حتى صدور الشهادة الكرتونية الأصلية.',
+    description: 'إفادة رسمية عاجلة صالحة لمدة 6 أشهر حتى صدور الشهادة الورقية الأصلية.',
     fee: 'مقررة وفق اللائحة',
   },
   {
     type: 'wall_diploma',
     titleAr: 'الشهادة الجدارية الرسمية الفاخرة',
     titleEn: 'Official Academic Wall Diploma',
-    description: 'شهادة كرتونية مذهبة معدة للإطار وموقعة من معالي أ.د. رئيس الأكاديمية.',
+    description: 'شهادة ورقية مذهبة معدة للإطار وموقعة من معالي أ.د. رئيس الأكاديمية.',
     fee: 'مقررة وفق اللائحة',
   },
 ];
@@ -134,12 +135,7 @@ export const CertificateRequestPage: React.FC = () => {
   };
 
   if (isLoading) {
-    return (
-      <div className="py-20 text-center">
-        <div className="animate-spin w-10 h-10 border-4 border-sadat-navy border-t-transparent rounded-full mx-auto mb-4" />
-        <p className="text-sm text-slate-500 font-medium">جاري فحص استحقاق وأهلية طلب الشهادة...</p>
-      </div>
-    );
+    return <SadatLoader message="جاري فحص استحقاق وأهلية طلب الشهادة..." />;
   }
 
   const isClearanceComplete = clearanceData?.overallStatus === 'completed';
@@ -299,7 +295,7 @@ export const CertificateRequestPage: React.FC = () => {
                   className="w-full p-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-sadat-navy outline-none text-slate-900 bg-white"
                 >
                   <option value="digital">نسخة رقمية معتمدة PDF مع باركود QR (فوري)</option>
-                  <option value="in_person">استلام كرتوني شخصي من إدارة الخريجين</option>
+                  <option value="in_person">استلام ورقي شخصي من إدارة الخريجين</option>
                   <option value="delegated">استلام عبر مندوب أو وكيل مفوض</option>
                 </select>
               </div>

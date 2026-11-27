@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../../services/api';
 import { Modal } from '../../components/common/Modal';
+import { FawryPayCheckoutModal } from '../../components/common/FawryPayCheckoutModal';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import {
   ShieldCheck,
@@ -252,65 +253,32 @@ export const CompanyNewRequestPage: React.FC = () => {
         </form>
       </div>
 
-      {/* Payment Handoff Modal (for non-contract requests) */}
+      {/* FawryPay Checkout Gateway Modal (for non-contract requests) */}
       {paymentModalData && (
-        <Modal
+        <FawryPayCheckoutModal
           isOpen={!!paymentModalData}
           onClose={() => setPaymentModalData(null)}
-          title="بوابة سداد رسوم التحقق الإلكتروني (محاكاة FawryPay)"
-          description={`المرجع: ${paymentModalData.verificationRequest?.referenceNumber}`}
-          maxWidth="md"
-        >
-          <div className="space-y-4 text-xs">
-            <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
-              <div className="flex items-center justify-between font-bold text-slate-700">
-                <span>المبلغ الإجمالي المستحق:</span>
-                <span className="text-lg text-emerald-800 font-mono">
-                  {paymentModalData.payment?.amount} {paymentModalData.payment?.currency}
-                </span>
-              </div>
-              <div className="flex items-center justify-between text-slate-500 text-[11px]">
-                <span>بوابة الدفع:</span>
-                <span>{paymentModalData.payment?.provider}</span>
-              </div>
-              <div className="flex items-center justify-between text-slate-500 text-[11px]">
-                <span>كود التحصيل (Fawry Ref):</span>
-                <span className="font-mono font-bold text-sadat-navy bg-white px-2 py-0.5 rounded border border-slate-200">
-                  {paymentModalData.payment?.fawryReferenceNumber || paymentModalData.payment?.paymentIntentId}
-                </span>
-              </div>
-            </div>
-
-            <div className="p-3 bg-amber-50 rounded-xl border border-amber-200 text-amber-900 text-[11px]">
-              <strong>محول الدفع للتطوير (Fawry Sandbox):</strong> يتم محاكاة تأكيد السداد وإصدار إشعار التحقق الفوري.
-            </div>
-
-            <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
-              <button
-                type="button"
-                onClick={() => setPaymentModalData(null)}
-                className="px-4 py-2 border border-slate-300 text-slate-700 font-bold rounded-xl hover:bg-slate-50"
-              >
-                إلغاء
-              </button>
-              <button
-                type="button"
-                disabled={isPaying}
-                onClick={handleConfirmPayment}
-                className="px-6 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white font-bold rounded-xl transition-all shadow-md flex items-center gap-1.5 disabled:opacity-50"
-              >
-                {isPaying ? (
-                  <span>جاري تأكيد السداد...</span>
-                ) : (
-                  <>
-                    <CheckCircle2 className="w-4 h-4" />
-                    <span>تأكيد السداد واستلام النتيجة</span>
-                  </>
-                )}
-              </button>
-            </div>
-          </div>
-        </Modal>
+          intent={{
+            paymentIntentId:
+              paymentModalData.payment?.paymentIntentId ||
+              paymentModalData.verificationRequest?.referenceNumber ||
+              'PAY-FAWRY',
+            fawryReferenceNumber: paymentModalData.payment?.fawryReferenceNumber,
+            amount: paymentModalData.payment?.amount || 350,
+            currency: paymentModalData.payment?.currency || 'EGP',
+            provider: paymentModalData.payment?.provider,
+          }}
+          serviceDescription={`رسوم التحقق المؤسسي — مرجع: ${paymentModalData.verificationRequest?.referenceNumber || ''}`}
+          isProcessing={isPaying}
+          allowFailureSimulation={false}
+          onConfirm={(outcome) => {
+            if (outcome === 'success') {
+              handleConfirmPayment();
+            } else {
+              setPaymentModalData(null);
+            }
+          }}
+        />
       )}
 
       {/* Verification Result Modal */}

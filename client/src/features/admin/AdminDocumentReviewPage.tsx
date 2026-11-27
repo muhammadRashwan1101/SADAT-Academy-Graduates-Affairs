@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../../services/api';
 import { StatusBadge } from '../../components/common/StatusBadge';
+import { SadatLoader } from '../../components/common/SadatLoader';
 import {
   FileText,
   CheckCircle2,
@@ -41,6 +42,7 @@ const STATUS_FILTER_OPTIONS = [
 export const AdminDocumentReviewPage: React.FC = () => {
   const [documents, setDocuments] = useState<any[]>([]);
   const [total, setTotal] = useState(0);
+  const [pendingCount, setPendingCount] = useState(0);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [statusFilter, setStatusFilter] = useState('pending');
@@ -57,6 +59,9 @@ export const AdminDocumentReviewPage: React.FC = () => {
       if (res.data.success) {
         setDocuments(res.data.data.documents);
         setTotal(res.data.data.total);
+        if (typeof res.data.data.pendingCount === 'number') {
+          setPendingCount(res.data.data.pendingCount);
+        }
         setPage(res.data.data.page);
         setTotalPages(res.data.data.totalPages);
       }
@@ -116,9 +121,9 @@ export const AdminDocumentReviewPage: React.FC = () => {
             }`}
           >
             {opt.label}
-            {opt.value === 'pending' && total > 0 && statusFilter !== 'pending' && (
-              <span className="mr-1.5 inline-flex items-center justify-center w-4 h-4 bg-amber-500 text-white text-[9px] rounded-full">
-                {total}
+            {opt.value === 'pending' && pendingCount > 0 && statusFilter !== 'pending' && (
+              <span className="mr-1.5 inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 bg-amber-500 text-white text-[10px] rounded-full">
+                {pendingCount}
               </span>
             )}
           </button>
@@ -131,10 +136,7 @@ export const AdminDocumentReviewPage: React.FC = () => {
 
       {/* Document Table */}
       {isLoading ? (
-        <div className="py-16 text-center">
-          <div className="animate-spin w-8 h-8 border-4 border-sadat-navy border-t-transparent rounded-full mx-auto mb-3" />
-          <p className="text-sm text-slate-400">جاري تحميل المستندات...</p>
-        </div>
+        <SadatLoader className="py-16" size="sm" message="جاري تحميل المستندات..." />
       ) : documents.length === 0 ? (
         <div className="py-16 text-center bg-white rounded-2xl border border-slate-200">
           <FileText className="w-12 h-12 text-slate-200 mx-auto mb-3" />
@@ -179,8 +181,13 @@ export const AdminDocumentReviewPage: React.FC = () => {
                     </td>
                     {/* Document title */}
                     <td className="py-3 px-4">
-                      <p className="font-semibold text-slate-800 max-w-[160px] truncate">{doc.title}</p>
+                      <p className="font-semibold text-slate-800 max-w-[180px] truncate">{doc.title}</p>
                       <p className="text-[10px] text-slate-400">{doc.originalFileName}</p>
+                      {doc.uploadReason && (
+                        <p className="mt-1 inline-block text-[10px] font-bold text-sadat-blue bg-sky-50 border border-sky-200 px-2 py-0.5 rounded-md max-w-[200px] truncate" title={doc.uploadReason}>
+                          السبب: {doc.uploadReason}
+                        </p>
+                      )}
                     </td>
                     {/* Type */}
                     <td className="py-3 px-4">

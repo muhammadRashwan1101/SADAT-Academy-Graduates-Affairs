@@ -5,6 +5,7 @@ import { useAuth } from '../../context/AuthContext';
 import { StatCard } from '../../components/common/StatCard';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { Modal } from '../../components/common/Modal';
+import { SadatLoader } from '../../components/common/SadatLoader';
 import {
   Building2,
   ShieldCheck,
@@ -86,12 +87,7 @@ export const CompanyDashboard: React.FC = () => {
   };
 
   if (isLoading) {
-    return (
-      <div className="py-20 text-center">
-        <div className="animate-spin w-10 h-10 border-4 border-sadat-navy border-t-transparent rounded-full mx-auto mb-4" />
-        <p className="text-sm text-slate-500 font-medium">جاري تحميل لوحة جهة العمل...</p>
-      </div>
-    );
+    return <SadatLoader message="جاري تحميل لوحة جهة العمل..." />;
   }
 
   const verifiedCount = history.filter((h) => h.verificationStatus === 'verified').length;
@@ -375,7 +371,7 @@ export const CompanyDashboard: React.FC = () => {
                     rows={3}
                     value={contractNotes}
                     onChange={(e) => setContractNotes(e.target.value)}
-                    placeholder="أدخل أي ملاحظات إدارية، مثل رقم التفويض أو تفاصيل الإدارة الطالبة..."
+                    placeholder="أدخل أي ملاحظات إدارية، مثل رقم التوكيل أو تفاصيل الإدارة الطالبة..."
                     className="w-full p-2.5 border border-slate-300 rounded-xl resize-none"
                   />
                 </div>

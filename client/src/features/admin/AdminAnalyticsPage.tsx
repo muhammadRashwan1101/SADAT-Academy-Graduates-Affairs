@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import api from '../../services/api';
 import { StatCard } from '../../components/common/StatCard';
+import { SadatLoader } from '../../components/common/SadatLoader';
 import {
   BarChart3,
   Award,
@@ -27,6 +28,43 @@ import {
 } from 'lucide-react';
 
 type PeriodKey = 'all' | 'this_week' | 'this_month' | 'this_term' | 'this_year' | 'custom';
+
+const SvgDonutGauge: React.FC<{
+  percent: number;
+  label: string;
+  sublabel: string;
+  color: string;
+}> = ({ percent, label, sublabel, color }) => {
+  const clamped = Math.max(0, Math.min(100, Math.round(percent)));
+  const radius = 38;
+  const circumference = 2 * Math.PI * radius;
+  const offset = circumference - (clamped / 100) * circumference;
+
+  return (
+    <div className="flex flex-col items-center text-center p-4 rounded-xl bg-slate-50/80 border border-slate-100">
+      <div className="relative w-24 h-24 flex items-center justify-center">
+        <svg className="w-24 h-24 -rotate-90" viewBox="0 0 96 96">
+          <circle cx="48" cy="48" r={radius} fill="none" stroke="#E2E8F0" strokeWidth="9" />
+          <circle
+            cx="48"
+            cy="48"
+            r={radius}
+            fill="none"
+            stroke={color}
+            strokeWidth="9"
+            strokeLinecap="round"
+            strokeDasharray={circumference}
+            strokeDashoffset={offset}
+            className="transition-all duration-700"
+          />
+        </svg>
+        <span className="absolute text-base font-black font-cairo text-[#0F203C]">{clamped}%</span>
+      </div>
+      <span className="mt-2 text-xs font-bold text-slate-800 font-cairo">{label}</span>
+      <span className="text-[10px] text-slate-500 mt-0.5">{sublabel}</span>
+    </div>
+  );
+};
 
 const PERIOD_OPTIONS: { key: PeriodKey; label: string }[] = [
   { key: 'all', label: 'الكل (جميع الفترات)' },
@@ -301,10 +339,7 @@ export const AdminAnalyticsPage: React.FC = () => {
       </div>
 
       {isLoading ? (
-        <div className="py-24 text-center">
-          <div className="animate-spin w-10 h-10 border-4 border-sadat-navy border-t-transparent rounded-full mx-auto mb-4" />
-          <p className="text-sm text-slate-500 font-medium">جاري معالجة مؤشرات الأداء والتحليلات...</p>
-        </div>
+        <SadatLoader className="py-24" message="جاري معالجة مؤشرات الأداء والتحليلات..." />
       ) : (
         <div className="space-y-6">
           {/* ════════════════════════════════════════════════════════════════
@@ -358,6 +393,246 @@ export const AdminAnalyticsPage: React.FC = () => {
                     icon={Building2}
                     variant="slate"
                   />
+                </div>
+
+                {/* Statistical Bars & Graphs Grid */}
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 pt-2">
+                  {/* 4-Department Clearance Stacked Bar Chart (7 cols) */}
+                  <div className="lg:col-span-7 rounded-2xl p-5 border border-slate-200/80 bg-slate-50/40 flex flex-col justify-between">
+                    <div>
+                      <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+                        <div>
+                          <h4 className="font-extrabold text-sm font-cairo text-sadat-navy">
+                            موقف إخلاء الطرف عبر الجهات الأربع
+                          </h4>
+                          <p className="text-[11px] text-slate-500">
+                            توزيع الحالات المعتمدة والمعلقة والمرفوضة لكل جهة
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-3 text-[10px] font-bold">
+                          <span className="inline-flex items-center gap-1 text-emerald-700">
+                            <span className="w-2.5 h-2.5 rounded-sm bg-emerald-500" />
+                            معتمد
+                          </span>
+                          <span className="inline-flex items-center gap-1 text-amber-700">
+                            <span className="w-2.5 h-2.5 rounded-sm bg-amber-400" />
+                            معلق
+                          </span>
+                          <span className="inline-flex items-center gap-1 text-rose-700">
+                            <span className="w-2.5 h-2.5 rounded-sm bg-rose-500" />
+                            مرفوض
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="space-y-3">
+                        {Object.entries(metrics?.departmentBreakdown || {}).map(([deptKey, counts]: [string, any]) => {
+                          const total = Math.max(1, (counts.approved || 0) + (counts.pending || 0) + (counts.rejected || 0));
+                          const appPct = Math.round(((counts.approved || 0) / total) * 100);
+                          const penPct = Math.round(((counts.pending || 0) / total) * 100);
+                          const rejPct = Math.max(0, 100 - appPct - penPct);
+
+                          return (
+                            <div key={deptKey} className="space-y-1">
+                              <div className="flex items-center justify-between text-xs">
+                                <span className="font-bold text-slate-800">
+                                  {DEPT_NAMES[deptKey]?.name || deptKey}
+                                </span>
+                                <span className="text-[11px] font-mono text-slate-500">
+                                  <strong className="text-emerald-700">{counts.approved || 0}</strong> معتمد •{' '}
+                                  <strong className="text-amber-700">{counts.pending || 0}</strong> معلق •{' '}
+                                  <strong className="text-rose-700">{counts.rejected || 0}</strong> مرفوض ({appPct}%)
+                                </span>
+                              </div>
+                              <div className="h-3.5 w-full rounded-full bg-slate-200/70 overflow-hidden flex">
+                                {counts.approved > 0 && (
+                                  <div
+                                    className="h-full bg-emerald-500 transition-all duration-500"
+                                    style={{ width: `${appPct}%` }}
+                                    title={`معتمد: ${counts.approved}`}
+                                  />
+                                )}
+                                {counts.pending > 0 && (
+                                  <div
+                                    className="h-full bg-amber-400 transition-all duration-500"
+                                    style={{ width: `${penPct}%` }}
+                                    title={`معلق: ${counts.pending}`}
+                                  />
+                                )}
+                                {counts.rejected > 0 && (
+                                  <div
+                                    className="h-full bg-rose-500 transition-all duration-500"
+                                    style={{ width: `${rejPct}%` }}
+                                    title={`مرفوض: ${counts.rejected}`}
+                                  />
+                                )}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <div className="mt-4 pt-3 border-t border-slate-200/70 flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <span className="font-bold text-slate-700">مؤشر مراجعة المستندات:</span>
+                      <div className="flex items-center gap-2 text-[11px] font-semibold">
+                        <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200/60">
+                          مراجع: {s.reviewedDocuments ?? 0}
+                        </span>
+                        <span className="px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200/60">
+                          معلق: {s.pendingDocuments ?? 0}
+                        </span>
+                        <span className="px-2 py-0.5 rounded-md bg-rose-50 text-rose-700 border border-rose-200/60">
+                          مرفوض: {s.rejectedDocuments ?? 0}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* SVG Donut Gauges (5 cols) */}
+                  <div className="lg:col-span-5 rounded-2xl p-5 border border-slate-200/80 bg-slate-50/40 flex flex-col justify-between">
+                    <div>
+                      <h4 className="font-extrabold text-sm font-cairo text-sadat-navy mb-1">
+                        مؤشرات الكفاءة والاعتماد
+                      </h4>
+                      <p className="text-[11px] text-slate-500 mb-3">
+                        نسب الإنجاز الإجمالية لمنظومة التخرج والشهادات
+                      </p>
+                      <div className="grid grid-cols-2 gap-3">
+                        <SvgDonutGauge
+                          percent={s.clearanceCompletionRate ?? 0}
+                          label="اكتمال إخلاء الطرف"
+                          sublabel={`${s.completedClearanceCount ?? 0} من ${s.totalGraduates ?? 0} خريج`}
+                          color="#088A9E"
+                        />
+                        <SvgDonutGauge
+                          percent={s.approvalRate ?? 0}
+                          label="معدل اعتماد الشهادات"
+                          sublabel={`${s.issuedCertificates ?? 0} شهادة صادرة`}
+                          color="#0F203C"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="mt-4 grid grid-cols-3 gap-2 pt-3 border-t border-slate-200/70 text-center">
+                      <div className="p-2 rounded-xl bg-white border border-slate-100">
+                        <div className="text-sm font-black font-cairo text-sadat-navy">
+                          {s.totalGraduates ?? 0}
+                        </div>
+                        <div className="text-[10px] text-slate-500">إجمالي الخريجين</div>
+                      </div>
+                      <div className="p-2 rounded-xl bg-white border border-slate-100">
+                        <div className="text-sm font-black font-cairo text-sadat-navy">
+                          {s.avgProcessingDays ?? 0} يوم
+                        </div>
+                        <div className="text-[10px] text-slate-500">متوسط المعالجة</div>
+                      </div>
+                      <div className="p-2 rounded-xl bg-emerald-50/80 border border-emerald-100">
+                        <div className="text-sm font-black font-cairo text-emerald-800">
+                          {(s.totalRevenueEgp ?? 0).toLocaleString('ar-EG')} ج.م
+                        </div>
+                        <div className="text-[10px] text-emerald-700">إيرادات التحقق</div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Certificate Type Horizontal Bar Graph (6 cols) */}
+                  <div className="lg:col-span-6 rounded-2xl p-5 border border-slate-200/80 bg-slate-50/40">
+                    <div className="flex items-center justify-between mb-3">
+                      <div>
+                        <h4 className="font-extrabold text-sm font-cairo text-sadat-navy">
+                          توزيع طلبات الشهادات حسب النوع
+                        </h4>
+                        <p className="text-[11px] text-slate-500">
+                          مقارنة حجم الطلبات بين الشهادات الورقية والإفادات وبيانات التقديرات
+                        </p>
+                      </div>
+                      <span className="text-xs font-bold px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-700">
+                        {s.totalCertificateRequests ?? 0} طلب
+                      </span>
+                    </div>
+
+                    <div className="space-y-3">
+                      {(() => {
+                        const maxCount = Math.max(1, ...certTypes.map((it: any) => it.count || 0));
+                        if (certTypes.length === 0) {
+                          return (
+                            <p className="text-xs text-slate-400 py-6 text-center">
+                              لا توجد بيانات طلبات شهادات مسجلة في هذا النطاق
+                            </p>
+                          );
+                        }
+                        return certTypes.map((item: any) => {
+                          const widthPct = Math.max(6, Math.round((item.count / maxCount) * 100));
+                          return (
+                            <div key={item.type} className="space-y-1">
+                              <div className="flex items-center justify-between text-xs">
+                                <span className="font-bold text-slate-700">
+                                  {CERT_TYPE_NAMES[item.type] || item.type}
+                                </span>
+                                <span className="font-mono font-bold text-sadat-navy">{item.count}</span>
+                              </div>
+                              <div className="h-3 w-full rounded-full bg-slate-200/70 overflow-hidden">
+                                <div
+                                  className="h-full rounded-full bg-gradient-to-l from-[#088A9E] to-[#0F203C] transition-all duration-500"
+                                  style={{ width: `${widthPct}%` }}
+                                />
+                              </div>
+                            </div>
+                          );
+                        });
+                      })()}
+                    </div>
+                  </div>
+
+                  {/* Daily Activity Timeline Vertical Bar Chart (6 cols) */}
+                  <div className="lg:col-span-6 rounded-2xl p-5 border border-slate-200/80 bg-slate-50/40 flex flex-col justify-between">
+                    <div className="mb-3">
+                      <h4 className="font-extrabold text-sm font-cairo text-sadat-navy">
+                        مخطط النشاط اليومي للطلبات
+                      </h4>
+                      <p className="text-[11px] text-slate-500">
+                        تطور حجم الطلبات المسجلة خلال الفترة المحددة
+                      </p>
+                    </div>
+
+                    {(() => {
+                      const timeline = (metrics?.activityTimeline || []).slice(-12);
+                      const maxVal = Math.max(1, ...timeline.map((t: any) => t.count || 0));
+                      if (timeline.length === 0) {
+                        return (
+                          <p className="text-xs text-slate-400 py-8 text-center">
+                            لا توجد بيانات نشاط زمني مسجلة في هذا النطاق
+                          </p>
+                        );
+                      }
+                      return (
+                        <div className="h-36 flex items-end gap-2 pt-3 pb-1 px-1 border-b border-slate-200">
+                          {timeline.map((pt: any) => {
+                            const hPct = Math.max(10, Math.round((pt.count / maxVal) * 100));
+                            return (
+                              <div
+                                key={pt.date}
+                                className="flex-1 flex flex-col items-center justify-end h-full group"
+                                title={`${pt.date}: ${pt.count} طلب`}
+                              >
+                                <span className="text-[10px] font-bold text-sadat-navy opacity-0 group-hover:opacity-100 transition-opacity mb-1">
+                                  {pt.count}
+                                </span>
+                                <div
+                                  className="w-full max-w-[26px] rounded-t-lg bg-gradient-to-t from-[#0F203C] to-[#315A7D] group-hover:from-[#088A9E] group-hover:to-[#38BDF8] transition-all duration-300"
+                                  style={{ height: `${hPct}%` }}
+                                />
+                                <span className="text-[9px] text-slate-400 font-mono mt-1.5 truncate max-w-full">
+                                  {String(pt.date).slice(5)}
+                                </span>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      );
+                    })()}
+                  </div>
                 </div>
               </div>
             )}
@@ -647,7 +922,7 @@ export const AdminAnalyticsPage: React.FC = () => {
                 </div>
                 <div>
                   <h3 className="text-sm font-black text-sadat-navy">5. الأخطاء والتصعيدات والرفض</h3>
-                  <p className="text-[11px] text-slate-500">حصر تذاكر تصحيح البيانات، الشهادات الملغاة، والطلبات المرفوضة</p>
+                  <p className="text-[11px] text-slate-500">حصر مذكرات تصحيح البيانات، الشهادات الملغاة، والطلبات المرفوضة</p>
                 </div>
               </div>
               {collapsed.errors ? <ChevronDown className="w-4 h-4 text-slate-500" /> : <ChevronUp className="w-4 h-4 text-slate-500" />}
@@ -663,7 +938,7 @@ export const AdminAnalyticsPage: React.FC = () => {
                   </div>
 
                   <div className="p-4 bg-amber-50/60 rounded-xl border border-amber-200 text-xs space-y-1">
-                    <span className="text-amber-700 font-bold block">تذاكر تصحيح بيانات معلقة</span>
+                    <span className="text-amber-700 font-bold block">مذكرات تصحيح بيانات معلقة</span>
                     <div className="text-2xl font-black text-amber-900 font-mono">{s.pendingCorrections || 0}</div>
                     <span className="text-[10px] text-amber-600 block">بانتظار مصادقة مجلس الكلية المعنية</span>
                   </div>
@@ -763,7 +1038,7 @@ export const AdminAnalyticsPage: React.FC = () => {
                     <div className="flex items-center justify-between p-3 bg-white rounded-lg border border-slate-200">
                       <div>
                         <span className="font-bold text-slate-800 block">توكيلات استلام الشهادات:</span>
-                        <span className="text-[10px] text-slate-500">طلبات تفويض بموجب توكيلات رسمية</span>
+                        <span className="text-[10px] text-slate-500">طلبات توكيل رسمية</span>
                       </div>
                       <span className="font-mono font-bold text-sadat-navy text-sm">
                         {s.pendingDelegations || 0} توكيل

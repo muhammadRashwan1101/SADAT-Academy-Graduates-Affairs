@@ -69,7 +69,7 @@ export const DelegationPage: React.FC = () => {
       });
 
       if (res.data.success) {
-        setSuccessMsg('تم تقديم طلب التفويض بنجاح وهو الآن قيد المراجعة الإدارية.');
+        setSuccessMsg('تم تقديم طلب التوكيل بنجاح وهو الآن قيد المراجعة الإدارية.');
         setRepName('');
         setRepNationalId('');
         setRepPhone('');
@@ -78,7 +78,7 @@ export const DelegationPage: React.FC = () => {
         fetchDelegations();
       }
     } catch (err: any) {
-      setErrorMsg(err.response?.data?.message || 'فشل تقديم طلب التفويض.');
+      setErrorMsg(err.response?.data?.message || 'فشل تقديم طلب التوكيل.');
     } finally {
       setIsSubmitting(false);
     }
@@ -90,10 +90,10 @@ export const DelegationPage: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-slate-200 gap-4">
         <div>
           <h2 className="text-2xl font-black text-sadat-navy tracking-tight">
-            تفويض استلام الشهادات الرسمية
+            توكيل استلام الشهادات الرسمية
           </h2>
           <p className="text-xs sm:text-sm text-slate-500 mt-1">
-            تقديم ومتابعة طلبات تفويض ممثل رسمي لاستلام الشهادات الورقية نيابة عن الخريج
+            تقديم ومتابعة طلبات توكيل ممثل رسمي لاستلام الشهادات الورقية نيابة عن الخريج
           </p>
         </div>
       </div>
@@ -103,7 +103,7 @@ export const DelegationPage: React.FC = () => {
         <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm h-fit space-y-4">
           <h3 className="text-base font-bold text-sadat-navy flex items-center gap-2 pb-3 border-b border-slate-100">
             <Users2 className="w-5 h-5 text-sadat-blue" />
-            <span>طلب تفويض جديد</span>
+            <span>طلب توكيل جديد</span>
           </h3>
 
           {successMsg && (
@@ -175,7 +175,7 @@ export const DelegationPage: React.FC = () => {
             </div>
 
             <div>
-              <label className="block font-bold text-slate-700 mb-1">سبب التفويض</label>
+              <label className="block font-bold text-slate-700 mb-1">سبب التوكيل</label>
               <textarea
                 required
                 rows={2}
@@ -212,7 +212,7 @@ export const DelegationPage: React.FC = () => {
               ) : (
                 <>
                   <Send className="w-4 h-4" />
-                  <span>تقديم طلب التفويض</span>
+                  <span>تقديم طلب التوكيل</span>
                 </>
               )}
             </button>
@@ -223,7 +223,7 @@ export const DelegationPage: React.FC = () => {
         <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
           <div className="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
             <div>
-              <h3 className="text-base font-bold text-sadat-navy">سجل طلبات التفويض</h3>
+              <h3 className="text-base font-bold text-sadat-navy">سجل طلبات التوكيل</h3>
               <p className="text-xs text-slate-500 mt-0.5">
                 متابعة قرارات الاعتماد لمندوبي استلام الشهادات
               </p>
@@ -238,9 +238,9 @@ export const DelegationPage: React.FC = () => {
           ) : delegations.length === 0 ? (
             <div className="py-16 text-center text-slate-400">
               <Users2 className="w-12 h-12 mx-auto mb-2 opacity-30" />
-              <p className="text-sm font-semibold">لا توجد طلبات تفويض سابقة</p>
+              <p className="text-sm font-semibold">لا توجد طلبات توكيل سابقة</p>
               <p className="text-xs mt-1 text-slate-400">
-                في حال تعذر حضورك شخصياً لاستلام الشهادة الكرتونية، يمكنك تفويض أحد أقاربك من الدرجة الأولى
+                في حال تعذر حضورك شخصياً لاستلام الشهادة الورقية، يمكنك توكيل أحد أقاربك من الدرجة الأولى
               </p>
             </div>
           ) : (

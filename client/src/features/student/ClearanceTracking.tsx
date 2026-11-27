@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import api from '../../services/api';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { Modal } from '../../components/common/Modal';
+import { SadatLoader } from '../../components/common/SadatLoader';
 import {
   FileCheck2,
   Building,
@@ -58,12 +59,7 @@ export const ClearanceTracking: React.FC = () => {
   };
 
   if (isLoading) {
-    return (
-      <div className="py-20 text-center">
-        <div className="animate-spin w-10 h-10 border-4 border-sadat-navy border-t-transparent rounded-full mx-auto mb-4" />
-        <p className="text-sm text-slate-500 font-medium">جاري فحص مصفوفة إخلاء الطرف...</p>
-      </div>
-    );
+    return <SadatLoader message="جاري فحص مصفوفة إخلاء الطرف..." />;
   }
 
   const isCompleted = clearance?.overallStatus === 'completed';

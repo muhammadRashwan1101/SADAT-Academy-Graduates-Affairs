@@ -18,6 +18,7 @@ import verificationRoutes from './modules/validation/verification.routes';
 import notificationsRoutes from './modules/notifications/notifications.routes';
 import analyticsRoutes from './modules/analytics/analytics.routes';
 import adminRoutes from './modules/admin/admin.routes';
+import aiRoutes from './modules/ai/ai.routes';
 
 const app: Application = express();
 
@@ -62,6 +63,7 @@ app.use('/api/verification', verificationRoutes);
 app.use('/api/notifications', notificationsRoutes);
 app.use('/api/analytics', analyticsRoutes);
 app.use('/api/admin', adminRoutes);
+app.use('/api/ai', aiRoutes);
 
 // Catch-all 404 for undefined routes
 app.use((_req: Request, res: Response) => {

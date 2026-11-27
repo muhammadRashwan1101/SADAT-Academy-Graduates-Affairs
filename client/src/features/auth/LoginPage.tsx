@@ -40,7 +40,7 @@ export const LoginPage: React.FC = () => {
         } else if (user.role === 'company') {
           navigate('/company');
         } else {
-          navigate('/student');
+          navigate('/portal');
         }
       }
     } catch (err: any) {

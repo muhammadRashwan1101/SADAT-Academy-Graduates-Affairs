@@ -24,6 +24,16 @@ const DOCUMENT_TYPES = [
   { value: 'other', label: 'مستند رسمي إضافي آخر' },
 ];
 
+const UPLOAD_REASONS = [
+  'إخلاء الطرف - شؤون الطلاب',
+  'إخلاء الطرف - الحسابات والخزينة',
+  'إخلاء الطرف - المكتبة المركزية',
+  'إخلاء الطرف - التربية العسكرية',
+  'استخراج شهادة تخرج / تقديرات',
+  'طلب توكيل استلام شهادة',
+  'طلب تصحيح بيانات أكاديمية',
+];
+
 export const DocumentUploadCenter: React.FC = () => {
   const [documents, setDocuments] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -31,6 +41,8 @@ export const DocumentUploadCenter: React.FC = () => {
   // Form state
   const [documentType, setDocumentType] = useState('clearance_receipt');
   const [title, setTitle] = useState('');
+  const [selectedReason, setSelectedReason] = useState(UPLOAD_REASONS[1]);
+  const [customReason, setCustomReason] = useState('');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
@@ -77,10 +89,16 @@ export const DocumentUploadCenter: React.FC = () => {
     setErrorMsg(null);
     setIsUploading(true);
 
+    const resolvedReason =
+      selectedReason === 'custom' ? customReason.trim() : selectedReason;
+
     const formData = new FormData();
     formData.append('file', selectedFile);
     formData.append('documentType', documentType);
     formData.append('title', title || selectedFile.name);
+    if (resolvedReason) {
+      formData.append('uploadReason', resolvedReason);
+    }
 
     try {
       const res = await api.post('/documents/upload', formData, {
@@ -91,6 +109,7 @@ export const DocumentUploadCenter: React.FC = () => {
         setSuccessMsg('تم رفع المستند بنجاح وهو الآن قيد المراجعة الإدارية.');
         setSelectedFile(null);
         setTitle('');
+        setCustomReason('');
         fetchDocuments();
       }
     } catch (err: any) {
@@ -188,6 +207,35 @@ export const DocumentUploadCenter: React.FC = () => {
             </div>
 
             <div>
+              <label className="block font-bold text-slate-700 mb-1">
+                سبب رفع المستند (لتسهيل المراجعة الإدارية)
+              </label>
+              <select
+                value={selectedReason}
+                onChange={(e) => setSelectedReason(e.target.value)}
+                className="w-full p-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-sadat-navy outline-none text-slate-900 bg-white"
+              >
+                {UPLOAD_REASONS.map((reason) => (
+                  <option key={reason} value={reason}>
+                    {reason}
+                  </option>
+                ))}
+                <option value="custom">سبب آخر (كتابة سبب مخصص)</option>
+              </select>
+
+              {selectedReason === 'custom' && (
+                <textarea
+                  rows={2}
+                  required
+                  value={customReason}
+                  onChange={(e) => setCustomReason(e.target.value)}
+                  placeholder="اكتب السبب الذي ترفع هذا المستند من أجله..."
+                  className="mt-2 w-full p-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-sadat-navy outline-none text-slate-900 resize-none"
+                />
+              )}
+            </div>
+
+            <div>
               <label className="block font-bold text-slate-700 mb-1">ملف المستند</label>
               <div className="border-2 border-dashed border-slate-300 rounded-xl p-4 text-center hover:bg-slate-50 transition-colors">
                 <input
@@ -278,10 +326,16 @@ export const DocumentUploadCenter: React.FC = () => {
                 >
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div className="space-y-1">
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2 flex-wrap">
                         <span className="font-bold text-sm text-sadat-navy">{doc.title}</span>
                         <StatusBadge status={doc.reviewStatus} size="sm" />
                       </div>
+                      {doc.uploadReason && (
+                        <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-sadat-blue bg-sky-50 border border-sky-200/80 px-2.5 py-0.5 rounded-lg">
+                          <span>سبب الرفع:</span>
+                          <span>{doc.uploadReason}</span>
+                        </div>
+                      )}
                       <div className="text-xs text-slate-500 flex flex-wrap items-center gap-x-4 gap-y-1">
                         <span>الملف: <span className="font-mono text-slate-700">{doc.originalFileName}</span></span>
                         <span>الحجم: {formatSize(doc.sizeBytes)}</span>

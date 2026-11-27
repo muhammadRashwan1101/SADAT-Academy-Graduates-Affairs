@@ -12,7 +12,7 @@ export const createDelegationSchema = z.object({
     representativeNationalId: z.string().length(14, 'الرقم القومي للوكيل يجب أن يتكون من 14 رقماً'),
     representativePhone: z.string().min(10, 'رقم هاتف الوكيل مطلوب'),
     relationship: z.string().min(2, 'صلة القرابة أو الصفة القانونية مطلوبة'),
-    reason: z.string().min(5, 'سبب التفويض مطلوب'),
+    reason: z.string().min(5, 'سبب التوكيل مطلوب'),
     powerOfAttorneyDocumentId: z.string().optional(),
   }),
 });
@@ -58,7 +58,7 @@ export class DelegationController {
 
       res.status(201).json({
         success: true,
-        message: 'تم تقديم طلب التفويض لاستلام الشهادة بنجاح وهو قيد المراجعة الإدارية',
+        message: 'تم تقديم طلب التوكيل لاستلام الشهادة بنجاح وهو قيد المراجعة الإدارية',
         data: delegation,
       });
     } catch (err) {
@@ -128,12 +128,12 @@ export class DelegationController {
       const { status, comments } = req.body;
 
       if (status === 'rejected' && (!comments || comments.trim().length === 0)) {
-        throw new BadRequestError('سبب الرفض إلزامي عند رفض طلب التفويض');
+        throw new BadRequestError('سبب الرفض إلزامي عند رفض طلب التوكيل');
       }
 
       const delegation = await DelegationRequest.findById(id);
       if (!delegation) {
-        throw new NotFoundError('طلب التفويض غير موجود');
+        throw new NotFoundError('طلب التوكيل غير موجود');
       }
 
       const prevStatus = delegation.status;
@@ -149,10 +149,10 @@ export class DelegationController {
       if (grad) {
         await Notification.create({
           recipientId: grad.userId,
-          title: status === 'approved' ? 'تمت الموافقة على طلب التفويض' : 'تم رفض طلب التفويض',
+          title: status === 'approved' ? 'تمت الموافقة على طلب التوكيل' : 'تم رفض طلب التوكيل',
           message: status === 'approved'
-            ? `تم اعتماد تفويض السيد/ة (${delegation.representativeName}) لاستلام شهادتك.`
-            : `تم رفض طلب التفويض لاستلام الشهادة. السبب: ${comments}`,
+            ? `تم اعتماد توكيل السيد/ة (${delegation.representativeName}) لاستلام شهادتك.`
+            : `تم رفض طلب التوكيل لاستلام الشهادة. السبب: ${comments}`,
           type: status === 'approved' ? 'success' : 'error',
           relatedEntity: { entityType: 'DelegationRequest', entityId: delegation._id.toString() },
         });
@@ -170,7 +170,7 @@ export class DelegationController {
 
       res.json({
         success: true,
-        message: status === 'approved' ? 'تم اعتماد طلب التفويض بنجاح' : 'تم رفض طلب التفويض',
+        message: status === 'approved' ? 'تم اعتماد طلب التوكيل بنجاح' : 'تم رفض طلب التوكيل',
         data: delegation,
       });
     } catch (err) {

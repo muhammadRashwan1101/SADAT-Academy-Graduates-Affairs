@@ -70,7 +70,7 @@ export const AdminDelegationsPage: React.FC = () => {
         fetchDelegations();
       }
     } catch (err: any) {
-      setErrorMsg(err.response?.data?.message || 'فشل تسجيل قرار التفويض.');
+      setErrorMsg(err.response?.data?.message || 'فشل تسجيل قرار التوكيل.');
     } finally {
       setIsSubmitting(false);
     }
@@ -82,7 +82,7 @@ export const AdminDelegationsPage: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-slate-200 gap-4">
         <div>
           <h2 className="text-2xl font-black text-sadat-navy tracking-tight">
-            إدارة طلبات تفويض استلام الشهادات
+            إدارة طلبات توكيل استلام الشهادات
           </h2>
           <p className="text-xs sm:text-sm text-slate-500 mt-1">
             مراجعة صلاحيات وأوراق ممثلي الخريجين واعتماد تسليم الشهادات الرسمية
@@ -123,11 +123,11 @@ export const AdminDelegationsPage: React.FC = () => {
       {/* Table */}
       <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
         {isLoading ? (
-          <div className="py-20 text-center text-slate-400 text-xs">جاري تحميل طلبات التفويض...</div>
+          <div className="py-20 text-center text-slate-400 text-xs">جاري تحميل طلبات التوكيل...</div>
         ) : delegations.length === 0 ? (
           <div className="py-16 text-center text-slate-400">
             <Users2 className="w-12 h-12 mx-auto mb-2 opacity-30" />
-            <p className="text-sm font-semibold">لا توجد طلبات تفويض مطابقة</p>
+            <p className="text-sm font-semibold">لا توجد طلبات توكيل مطابقة</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
@@ -185,7 +185,7 @@ export const AdminDelegationsPage: React.FC = () => {
         <Modal
           isOpen={!!selectedDel}
           onClose={() => setSelectedDel(null)}
-          title={`مراجعة طلب تفويض الخريج: ${selectedDel.studentId}`}
+          title={`مراجعة طلب توكيل الخريج: ${selectedDel.studentId}`}
           description={`المندوب المفوض: ${selectedDel.representativeName}`}
           maxWidth="md"
         >
@@ -200,7 +200,7 @@ export const AdminDelegationsPage: React.FC = () => {
             <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-1.5">
               <div>الرقم القومي للوكيل: <strong className="font-mono">{selectedDel.representativeNationalId}</strong></div>
               <div>صلة القرابة: <strong>{selectedDel.relationship}</strong></div>
-              <div>سبب التفويض: <span>{selectedDel.reason}</span></div>
+              <div>سبب التوكيل: <span>{selectedDel.reason}</span></div>
               {selectedDel.powerOfAttorneyDocumentId && (
                 <div className="pt-2 border-t border-slate-200">
                   <a
@@ -237,7 +237,7 @@ export const AdminDelegationsPage: React.FC = () => {
                     className="hidden"
                   />
                   <CheckCircle2 className="w-4 h-4 text-green-600" />
-                  <span>اعتماد التفويض</span>
+                  <span>اعتماد التوكيل</span>
                 </label>
 
                 <label
@@ -258,7 +258,7 @@ export const AdminDelegationsPage: React.FC = () => {
                     className="hidden"
                   />
                   <XCircle className="w-4 h-4 text-rose-600" />
-                  <span>رفض التفويض</span>
+                  <span>رفض التوكيل</span>
                 </label>
               </div>
             </div>

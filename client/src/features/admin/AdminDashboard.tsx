@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
+import { SadatLoader } from '../../components/common/SadatLoader';
 
 /* ─── Material Symbols Helper ─────────────────────────────────────────────── */
 const Icon: React.FC<{ name: string; className?: string; style?: React.CSSProperties }> = ({
@@ -112,12 +113,10 @@ export const AdminDashboard: React.FC = () => {
   /* ── Loading state ────────────────────────────────────────────────────── */
   if (isLoading) {
     return (
-      <div className="flex flex-col items-center justify-center py-28 gap-4">
-        <div className="w-12 h-12 rounded-full border-4 border-slate-200 border-t-[#0F203C] animate-spin" />
-        <p className="text-xs text-slate-500 font-semibold font-cairo">
-          جاري تجميع المؤشرات والبيانات التشغيلية لمنظومة شؤون الخريجين...
-        </p>
-      </div>
+      <SadatLoader
+        className="py-28"
+        message="جاري تجميع المؤشرات والبيانات التشغيلية لمنظومة شؤون الخريجين..."
+      />
     );
   }
 
@@ -147,7 +146,7 @@ export const AdminDashboard: React.FC = () => {
       badgeClass: 'bg-slate-100 text-slate-700 font-semibold',
       count: delegationCount,
       unit: 'توكيلات',
-      title: 'توكيلات وتفويضات جديدة',
+      title: 'توكيلات جديدة',
       subtitle: 'أقارب الدرجة الأولى بموجب توكيل شهر عقاري',
     },
     {
@@ -155,8 +154,8 @@ export const AdminDashboard: React.FC = () => {
       badge: 'مستعجل',
       badgeClass: 'bg-rose-50 text-rose-700 font-bold',
       count: correctionCount,
-      unit: 'تذاكر',
-      title: 'تذاكر تصحيح بيانات معلقة',
+      unit: 'مذكرات',
+      title: 'مذكرات تصحيح بيانات معلقة',
       subtitle: 'بانتظار مصادقة مجلس الكلية المعنية',
     },
   ];
@@ -194,18 +193,18 @@ export const AdminDashboard: React.FC = () => {
       icon: 'quick_reference_all',
       badge: `${delegationCount} توكيلات واردة`,
       badgeClass: 'bg-[#E3EFFD] text-[#1D4ED8] font-bold',
-      title: 'فحص التوكيلات والتفويضات',
+      title: 'فحص التوكيلات',
       desc: 'فحص ومطابقة عقود التوكيل الصادرة من الشهر العقاري أو السفارات بالخارج لأقارب الدرجة الأولى، والمصادقة على استلام الشهادات نيابة عنهم.',
       btnLabel: `فحص ${delegationCount} توكيلات مقدمة`,
       to: '/admin/delegations',
     },
     {
       icon: 'rate_review',
-      badge: `${correctionCount} تذاكر بانتظار البت`,
+      badge: `${correctionCount} مذكرات بانتظار البت`,
       badgeClass: 'bg-slate-100 text-slate-700 font-semibold',
-      title: 'تذاكر تصحيح البيانات والأسماء',
+      title: 'مذكرات تصحيح البيانات والأسماء',
       desc: 'معالجة طلبات تعديل الأسماء العربية واللاتينية وفقاً للرقم القومي وجوازات السفر، وإعادة التزامن مع قاعدة المجلس الأعلى.',
-      btnLabel: `معالجة التذاكر المرفوعة (${correctionCount})`,
+      btnLabel: `معالجة المذكرات المرفوعة (${correctionCount})`,
       to: '/admin/corrections',
     },
     {
@@ -259,7 +258,7 @@ export const AdminDashboard: React.FC = () => {
               مرحباً {adminGreetingName}، أهلاً بكِ في منصة شؤون الخريجين الرقمية
             </h1>
             <p className="mt-2 text-xs md:text-sm leading-relaxed max-w-2xl text-[#AFC6E9]">
-              متابعة أعمال اعتماد شهادات دفعة ٢٠٢٤، إخلاءات الطرف المجمعة، وتفويضات الاستلام الإدارية الموثقة.
+              متابعة أعمال اعتماد شهادات دفعة ٢٠٢٤، إخلاءات الطرف المجمعة، وتوكيلات الاستلام الإدارية الموثقة.
             </p>
           </div>
 

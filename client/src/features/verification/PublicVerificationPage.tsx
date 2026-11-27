@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import api from '../../services/api';
 import { Modal } from '../../components/common/Modal';
+import { FawryPayCheckoutModal } from '../../components/common/FawryPayCheckoutModal';
 import {
   GraduationCap,
   ShieldCheck,
@@ -452,85 +453,17 @@ export const PublicVerificationPage: React.FC = () => {
         )}
       </main>
 
-      {/* ── FawryPay Sandbox Payment Handoff Modal ── */}
+      {/* ── FawryPay Checkout Gateway Modal ── */}
       {showFawryModal && fawryIntent && (
-        <Modal
+        <FawryPayCheckoutModal
           isOpen={showFawryModal}
           onClose={() => setShowFawryModal(false)}
-          title="بوابة السداد الإلكتروني — FawryPay (Sandbox)"
-          description={`رقم المعاملة المرجعي: ${fawryIntent.paymentIntentId}`}
-          maxWidth="md"
-        >
-          <div className="space-y-4 text-xs">
-            {/* Fawry Brand & Order Details */}
-            <div className="p-4 bg-amber-50/70 border border-amber-200 rounded-xl space-y-2.5">
-              <div className="flex items-center justify-between">
-                <span className="font-bold text-slate-800">بيان المعاملة:</span>
-                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-200 text-amber-900">
-                  {fawryIntent.provider}
-                </span>
-              </div>
-              <div className="flex items-center justify-between text-slate-700">
-                <span>المبلغ الإجمالي للدفع:</span>
-                <strong className="text-base font-black text-emerald-800 font-mono">
-                  {fawryIntent.amount} {fawryIntent.currency}
-                </strong>
-              </div>
-              <div className="flex items-center justify-between text-slate-700">
-                <span>كود التحصيل عبر منافذ فوري (Fawry Ref):</span>
-                <strong className="text-base font-mono font-bold text-sadat-navy bg-white px-2 py-0.5 rounded border border-amber-300">
-                  {fawryIntent.fawryReferenceNumber}
-                </strong>
-              </div>
-              <div className="text-[10px] text-slate-500 text-left">
-                صالح للسداد حتى: {new Date(fawryIntent.expiryDate).toLocaleDateString('ar-EG')}
-              </div>
-            </div>
-
-            {/* Sandbox Notice */}
-            <div className="p-3 bg-blue-50 border border-blue-200 rounded-xl text-blue-900 text-[11px] leading-relaxed">
-              <strong>بيئة التجربة والاعتماد (Fawry Sandbox):</strong> نظراً للعمل في بيئة التطوير والاعتماد، يمكنك اختبار السيناريوهات المختلفة لسير عمل الدفع أدناه:
-            </div>
-
-            {/* Test Simulation Buttons */}
-            <div className="space-y-2 pt-2 border-t border-slate-100">
-              <button
-                type="button"
-                disabled={isConfirming}
-                onClick={() => handleConfirmFawryPayment('success')}
-                className="w-full py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white font-bold rounded-xl transition-all shadow-sm flex items-center justify-center gap-1.5 disabled:opacity-50"
-              >
-                {isConfirming ? (
-                  <span>جاري معالجة التحويل...</span>
-                ) : (
-                  <>
-                    <CheckCircle2 className="w-4 h-4" />
-                    <span>سداد ناجح وتأكيد المعاملة (Simulate Success)</span>
-                  </>
-                )}
-              </button>
-
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  disabled={isConfirming}
-                  onClick={() => handleConfirmFawryPayment('failure')}
-                  className="py-2 px-3 border border-rose-300 bg-rose-50 text-rose-800 font-bold rounded-xl hover:bg-rose-100 text-[11px] disabled:opacity-50"
-                >
-                  محاكاة رفض العملية (Decline)
-                </button>
-                <button
-                  type="button"
-                  disabled={isConfirming}
-                  onClick={() => handleConfirmFawryPayment('cancelled')}
-                  className="py-2 px-3 border border-slate-300 text-slate-700 font-bold rounded-xl hover:bg-slate-100 text-[11px] disabled:opacity-50"
-                >
-                  إلغاء المعاملة (Cancel)
-                </button>
-              </div>
-            </div>
-          </div>
-        </Modal>
+          intent={fawryIntent}
+          serviceDescription="رسوم التحقق والمصادقة الرقمية على الشهادة الأكاديمية"
+          isProcessing={isConfirming}
+          onConfirm={handleConfirmFawryPayment}
+          allowFailureSimulation
+        />
       )}
 
       {/* Footer */}
