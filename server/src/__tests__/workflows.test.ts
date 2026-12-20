@@ -662,5 +662,92 @@ describe('Sadat Academy Graduates Affairs Platform — Core Workflows Integratio
       expect(statusRes.body.data.contract.status).toBe('suspended');
     });
   });
+
+  describe('Workflow M: Legacy Paper Certificate Upload & Manual Admin Verification', () => {
+    let publicLegacyRef = '';
+    let companyLegacyId = '';
+
+    it('Scenario A: Public visitor uploads legacy certificate scan & metadata for manual admin review', async () => {
+      const res = await request(app)
+        .post('/api/verification/public/legacy-request')
+        .attach('certificateFile', Buffer.from('%PDF-1.4 Legacy Certificate Scan'), 'legacy_cert_2004.pdf')
+        .field('graduateFullNameAr', 'طارق محمد عبد الحميد الشناوي')
+        .field('graduateFullNameEn', 'Tarek Mohamed Abdelhamid')
+        .field('faculty', 'كلية العلوم الإدارية')
+        .field('department', 'إدارة الأعمال')
+        .field('graduationYear', '2004')
+        .field('graduationRound', 'may')
+        .field('gradeEquivalent', 'جيد جداً')
+        .field('certificateType', 'graduation_certificate_ar')
+        .field('paperCertificateNumber', 'ARCH-2004-991')
+        .field('purpose', 'توثيق شهادة قديمة للتعيين بالخارج')
+        .field('requesterName', 'شركة النيل القابضة')
+        .field('requesterEmail', 'verify@nileholding.com');
+
+      expect(res.status).toBe(201);
+      expect(res.body.success).toBe(true);
+      expect(res.body.data.verificationType).toBe('legacy_upload');
+      expect(res.body.data.verificationStatus).toBe('in_review');
+      expect(res.body.data.referenceNumber).toMatch(/^LEG-/);
+      publicLegacyRef = res.body.data.referenceNumber;
+    });
+
+    it('Scenario B: Admin reviews uploaded legacy certificate and manually approves it', async () => {
+      const listRes = await request(app)
+        .get('/api/verification/admin/list?verificationType=legacy_upload')
+        .set('Authorization', `Bearer ${adminToken}`);
+
+      expect(listRes.status).toBe(200);
+      const item = listRes.body.data.requests.find((r: any) => r.referenceNumber === publicLegacyRef);
+      expect(item).toBeDefined();
+      expect(item.uploadedCertificate?.fileUrl).toMatch(/^\/uploads\/documents\//);
+
+      const approveRes = await request(app)
+        .patch(`/api/verification/admin/${item._id}/review`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          decision: 'approved',
+          reviewComments: 'تمت المطابقة مع سجل الخريجين الورقي لعام 2004 بملف رقم 991.',
+        });
+
+      expect(approveRes.status).toBe(200);
+      expect(approveRes.body.data.verificationStatus).toBe('verified');
+      expect(approveRes.body.data.resultSnapshot?.isAuthentic).toBe(true);
+
+      const statusRes = await request(app).get(`/api/verification/public/legacy-status/${publicLegacyRef}`);
+      expect(statusRes.status).toBe(200);
+      expect(statusRes.body.data.verificationStatus).toBe('verified');
+      expect(statusRes.body.data.resultSnapshot?.studentNameAr).toBe('طارق محمد عبد الحميد الشناوي');
+    });
+
+    it('Scenario C: Company submits legacy certificate and Admin rejects with mismatch reason', async () => {
+      const res = await request(app)
+        .post('/api/verification/company/legacy-request')
+        .set('Authorization', `Bearer ${companyToken}`)
+        .attach('certificateFile', Buffer.from('%PDF-1.4 Legacy Fake Scan'), 'old_cert_mismatch.pdf')
+        .field('graduateFullNameAr', 'شخص غير مقيد بالأرشيف')
+        .field('faculty', 'كلية العلوم الإدارية')
+        .field('department', 'المحاسبة')
+        .field('graduationYear', '1999')
+        .field('gradeEquivalent', 'ممتاز')
+        .field('certificateType', 'graduation_certificate_ar')
+        .field('purpose', 'تدقيق وظيفي');
+
+      expect(res.status).toBe(201);
+      companyLegacyId = res.body.data.verificationRequest._id;
+
+      const rejectRes = await request(app)
+        .patch(`/api/verification/admin/${companyLegacyId}/review`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          decision: 'rejected',
+          reviewComments: 'البيانات والختم غير مطابقين لدفتر تخرج عام 1999.',
+        });
+
+      expect(rejectRes.status).toBe(200);
+      expect(rejectRes.body.data.verificationStatus).toBe('rejected');
+      expect(rejectRes.body.data.adminReview?.decision).toBe('rejected');
+    });
+  });
 });
 

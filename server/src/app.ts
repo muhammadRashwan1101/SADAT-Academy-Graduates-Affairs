@@ -19,6 +19,7 @@ import notificationsRoutes from './modules/notifications/notifications.routes';
 import analyticsRoutes from './modules/analytics/analytics.routes';
 import adminRoutes from './modules/admin/admin.routes';
 import aiRoutes from './modules/ai/ai.routes';
+import ocrRoutes from './modules/ocr/ocr.routes';
 
 const app: Application = express();
 
@@ -32,8 +33,8 @@ app.use(cors({
   credentials: true,
 }));
 
-app.use(express.json({ limit: '10mb' }));
-app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+app.use(express.json({ limit: '15mb' }));
+app.use(express.urlencoded({ extended: true, limit: '15mb' }));
 
 if (config.env !== 'test') {
   app.use(morgan('dev'));
@@ -64,6 +65,7 @@ app.use('/api/notifications', notificationsRoutes);
 app.use('/api/analytics', analyticsRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/ai', aiRoutes);
+app.use('/api/ocr', ocrRoutes);
 
 // Catch-all 404 for undefined routes
 app.use((_req: Request, res: Response) => {

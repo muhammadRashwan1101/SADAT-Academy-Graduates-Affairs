@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
+import { useLanguage } from '../../context/LanguageContext';
 import { SadatLoader } from '../../components/common/SadatLoader';
 
 /* ─── Material Symbols Helper ─────────────────────────────────────────────── */
@@ -33,6 +34,7 @@ interface DashboardMetrics {
 
 export const AdminDashboard: React.FC = () => {
   const { user } = useAuth();
+  const { t, direction } = useLanguage();
   const navigate = useNavigate();
 
   const [metrics, setMetrics] = useState<DashboardMetrics | null>(null);
@@ -164,63 +166,63 @@ export const AdminDashboard: React.FC = () => {
   const actionCards = [
     {
       icon: 'folder_shared',
-      badge: 'شاشة مستقلة',
+      badge: t('adm_c1_b', 'شاشة مستقلة', 'Dedicated View'),
       badgeClass: 'bg-slate-100 text-slate-600',
-      title: 'سجلات وقوائم الخريجين',
-      desc: 'استعراض بيانات الخريجين الكاملة، البحث المتقدم بالرقم القومي وكود الطالب، والتحقق الشامل من الملفات الأكاديمية والمالية.',
-      btnLabel: 'فتح سجلات الخريجين',
+      title: t('navigation.admin.graduates'),
+      desc: t('adm_c1_d', 'استعراض بيانات الخريجين الكاملة، البحث المتقدم بالرقم القومي وكود الطالب، والتحقق الشامل من الملفات الأكاديمية والمالية.', 'Browse full graduate profiles, search by National ID or Student ID, and inspect academic/financial records.'),
+      btnLabel: t('adm_c1_btn', 'فتح سجلات الخريجين', 'Open Graduate Records'),
       to: '/admin/graduates',
     },
     {
       icon: 'verified_user',
-      badge: `${certCount} طلباً مستحقاً`,
+      badge: t('adm_c2_b', `${certCount} طلباً مستحقاً`, `${certCount} pending`),
       badgeClass: 'bg-[#E3EFFD] text-[#1D4ED8] font-bold',
-      title: 'إدارة طلبات الشهادات',
-      desc: 'مراجعة طلبات استخراج شهادات التخرج الأصلية والجدارية والمترجمة، التحقق من سداد الرسوم وإصدار أوامر الطباعة المؤمنة.',
-      btnLabel: `مراجعة طلبات الشهادات (${certCount})`,
+      title: t('navigation.admin.requests'),
+      desc: t('adm_c2_d', 'مراجعة طلبات استخراج شهادات التخرج الأصلية والجدارية والمترجمة، التحقق من سداد الرسوم وإصدار أوامر الطباعة المؤمنة.', 'Review graduation, wall diploma, and translated certificate requests, verify payments, and issue secure print orders.'),
+      btnLabel: t('adm_c2_btn', `مراجعة طلبات الشهادات (${certCount})`, `Review Requests (${certCount})`),
       to: '/admin/requests',
     },
     {
       icon: 'assignment_turned_in',
-      badge: 'متابعة إلكترونية',
+      badge: t('adm_c3_b', 'متابعة إلكترونية', 'Electronic Tracking'),
       badgeClass: 'bg-slate-100 text-slate-700 font-semibold',
-      title: 'متابعة إخلاء الطرف المجمع',
-      desc: 'التأكد من اكتمال توقيعات الأقسام الأربعة (المكتبة، الحسابات، التربية العسكرية، وشؤون الطلاب) وتوجيه تنبيهات فورية للمتأخرين.',
-      btnLabel: 'فتح مسار إخلاء الطرف',
+      title: t('navigation.admin.clearance'),
+      desc: t('adm_c3_d', 'التأكد من اكتمال توقيعات الأقسام الأربعة (المكتبة، الحسابات، التربية العسكرية، وشؤون الطلاب) وتوجيه تنبيهات فورية للمتأخرين.', 'Monitor all 4 department approvals (Library, Finance, Military Education, Student Affairs).'),
+      btnLabel: t('adm_c3_btn', 'فتح مسار إخلاء الطرف', 'Open Clearance Workflow'),
       to: '/admin/clearance',
     },
     {
       icon: 'quick_reference_all',
-      badge: `${delegationCount} توكيلات واردة`,
+      badge: t('adm_c4_b', `${delegationCount} توكيلات واردة`, `${delegationCount} incoming`),
       badgeClass: 'bg-[#E3EFFD] text-[#1D4ED8] font-bold',
-      title: 'فحص التوكيلات',
-      desc: 'فحص ومطابقة عقود التوكيل الصادرة من الشهر العقاري أو السفارات بالخارج لأقارب الدرجة الأولى، والمصادقة على استلام الشهادات نيابة عنهم.',
-      btnLabel: `فحص ${delegationCount} توكيلات مقدمة`,
+      title: t('navigation.admin.delegations'),
+      desc: t('adm_c4_d', 'فحص ومطابقة عقود التوكيل الصادرة من الشهر العقاري أو السفارات بالخارج لأقارب الدرجة الأولى، والمصادقة على استلام الشهادات نيابة عنهم.', 'Verify notarized power-of-attorney delegations for first-degree relatives collecting certificates.'),
+      btnLabel: t('adm_c4_btn', `فحص ${delegationCount} توكيلات مقدمة`, `Review ${delegationCount} Delegations`),
       to: '/admin/delegations',
     },
     {
       icon: 'rate_review',
-      badge: `${correctionCount} مذكرات بانتظار البت`,
+      badge: t('adm_c5_b', `${correctionCount} مذكرات بانتظار البت`, `${correctionCount} pending`),
       badgeClass: 'bg-slate-100 text-slate-700 font-semibold',
-      title: 'مذكرات تصحيح البيانات والأسماء',
-      desc: 'معالجة طلبات تعديل الأسماء العربية واللاتينية وفقاً للرقم القومي وجوازات السفر، وإعادة التزامن مع قاعدة المجلس الأعلى.',
-      btnLabel: `معالجة المذكرات المرفوعة (${correctionCount})`,
+      title: t('navigation.admin.corrections'),
+      desc: t('adm_c5_d', 'معالجة طلبات تعديل الأسماء العربية واللاتينية وفقاً للرقم القومي وجوازات السفر، وإعادة التزامن مع قاعدة المجلس الأعلى.', 'Process Arabic/Latin name and academic record correction requests against official IDs and passports.'),
+      btnLabel: t('adm_c5_btn', `معالجة المذكرات المرفوعة (${correctionCount})`, `Process Corrections (${correctionCount})`),
       to: '/admin/corrections',
     },
     {
       icon: 'analytics',
-      badge: 'تصدير رسمي',
+      badge: t('adm_c6_b', 'تصدير رسمي', 'Official Export'),
       badgeClass: 'bg-slate-100 text-slate-600',
-      title: 'استخراج تقارير التخرج والإحصاءات',
-      desc: 'توليد كشوف التخرج المعتمدة لمجلس الأكاديمية، سجلات تسليم الوثائق المؤمنة، وملفات التصدير الإحصائية لوزارة التعليم العالي.',
-      btnLabel: 'تصدير التقارير الرسمية',
+      title: t('navigation.admin.analytics'),
+      desc: t('adm_c6_d', 'توليد كشوف التخرج المعتمدة لمجلس الأكاديمية، سجلات تسليم الوثائق المؤمنة، وملفات التصدير الإحصائية لوزارة التعليم العالي.', 'Generate approved graduation rosters, document handover logs, and statistical exports.'),
+      btnLabel: t('adm_c6_btn', 'تصدير التقارير الرسمية', 'Export Official Reports'),
       to: '/admin/analytics',
     },
   ];
 
   return (
     <div
-      dir="rtl"
+      dir={direction}
       className="flex flex-col w-full gap-0 pb-10"
       style={{ fontFamily: "'IBM Plex Sans Arabic', 'Cairo', sans-serif" }}
     >

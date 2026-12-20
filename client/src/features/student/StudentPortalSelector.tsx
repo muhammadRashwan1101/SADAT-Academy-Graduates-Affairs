@@ -28,8 +28,13 @@ export const StudentPortalSelector: React.FC = () => {
   };
 
   const displayName = isArabic
-    ? profile?.nameAr || user?.name || 'طالب / خريج'
-    : profile?.nameEn || profile?.nameAr || user?.name || 'Graduate';
+    ? profile?.personalInformation?.fullNameAr || profile?.nameAr || user?.name || 'طالب / خريج'
+    : profile?.personalInformation?.fullNameEn ||
+      profile?.nameEn ||
+      profile?.personalInformation?.fullNameAr ||
+      profile?.nameAr ||
+      user?.name ||
+      'Graduate';
   const studentCode = profile?.studentId || user?.email;
   const ArrowIcon = isArabic ? ArrowLeft : ArrowRight;
 
@@ -84,11 +89,11 @@ export const StudentPortalSelector: React.FC = () => {
         </button>
       </div>
 
-      {/* PANE 1 (Right in RTL / Left in LTR): Career Intelligent Portal */}
+      {/* PANE 1 (Right in RTL / Left in LTR): Sadat Academy Careers Portal */}
       <section className="relative min-h-[50vh] md:min-h-screen flex items-center justify-center overflow-hidden">
         <img
           src={careerPortalBg}
-          alt={isArabic ? 'خلفية البوابة المهنية الذكية' : 'Career Intelligent Portal Background'}
+          alt={isArabic ? 'خلفية بوابة التوظيف لأكاديمية السادات' : 'Sadat Academy Careers Portal Background'}
           className="absolute inset-0 w-full h-full object-cover object-center"
         />
         <div className="absolute inset-0 bg-gradient-to-b from-white/80 via-white/60 to-sky-50/75" />
@@ -113,11 +118,11 @@ export const StudentPortalSelector: React.FC = () => {
           <h1 className="text-3xl sm:text-4xl font-black leading-tight tracking-tight text-[#0A2540] font-cairo">
             {isArabic ? (
               <>
-                البوابة المهنية <span className="text-[#088A9E]">الذكية</span>
+                بوابة التوظيف <span className="text-[#088A9E]">لأكاديمية السادات</span>
               </>
             ) : (
               <>
-                Career Intelligent <span className="block text-[#088A9E]">Portal</span>
+                Sadat Academy <span className="block text-[#088A9E]">Careers Portal</span>
               </>
             )}
           </h1>
@@ -136,7 +141,7 @@ export const StudentPortalSelector: React.FC = () => {
             className="mt-7 group w-64 sm:w-72 inline-flex items-center justify-between gap-3 px-3 py-2.5 rounded-full bg-gradient-to-r from-[#062442] via-[#0B4F6C] to-[#088A9E] text-white font-bold text-sm sm:text-base shadow-[0_12px_28px_rgba(8,138,158,0.35)] hover:shadow-[0_16px_36px_rgba(8,138,158,0.5)] hover:scale-[1.02] active:scale-[0.99] transition-all"
           >
             <span className="flex-1 text-center">
-              {isArabic ? 'الانتقال إلى البوابة المهنية' : 'Go to Career Portal'}
+              {isArabic ? 'الانتقال إلى بوابة التوظيف' : 'Go to Careers Portal'}
             </span>
             <span className="w-9 h-9 rounded-full bg-white/15 border border-white/25 text-white flex items-center justify-center shrink-0 transition-transform">
               <ArrowIcon className="w-4 h-4" />

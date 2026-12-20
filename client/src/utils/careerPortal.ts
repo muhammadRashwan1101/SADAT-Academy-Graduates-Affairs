@@ -29,17 +29,20 @@ export function buildCareerPortalUrl(
   }
 
   if (profile) {
+    const personal = profile.personalInformation || {};
+    const academic = profile.academicInformation || {};
+
     const profileFields: Record<string, unknown> = {
       student_id: profile.studentId,
-      national_id: profile.nationalId,
-      name_ar: profile.nameAr,
-      name_en: profile.nameEn,
-      faculty: profile.faculty,
-      department: profile.department,
-      graduation_year: profile.graduationYear,
-      gpa: profile.gpa,
-      grade: profile.grade,
-      phone: profile.phone,
+      national_id: profile.nationalId || personal.nationalId,
+      name_ar: personal.fullNameAr || profile.nameAr,
+      name_en: personal.fullNameEn || profile.nameEn,
+      faculty: academic.faculty || profile.faculty,
+      department: academic.department || profile.department,
+      graduation_year: academic.graduationYear ?? profile.graduationYear,
+      gpa: academic.cumulativeGpa ?? profile.gpa,
+      grade: academic.gradeEquivalent || profile.grade,
+      phone: personal.phone || profile.phone,
     };
 
     for (const [key, value] of Object.entries(profileFields)) {

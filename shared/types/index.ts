@@ -103,13 +103,39 @@ export interface ICompanyContract {
   requestedAt?: string | Date;
 }
 
+export type VerificationType = 'digital_serial' | 'legacy_upload';
+
 export type CompanyVerificationStatus =
   | 'pending_payment'
   | 'in_review'
   | 'verified'
+  | 'rejected'
   | 'not_found'
   | 'revoked'
   | 'superseded';
+
+export interface ILegacyCertificateData {
+  graduateFullNameAr: string;
+  graduateFullNameEn?: string;
+  nationalId?: string;
+  studentCode?: string;
+  faculty: string;
+  department: string;
+  graduationYear: number;
+  graduationRound?: string;
+  gradeEquivalent: string;
+  certificateType: string;
+  paperCertificateNumber?: string;
+  issueDateOnPaper?: string;
+}
+
+export interface IUploadedCertificateFile {
+  originalFileName: string;
+  filePath: string;
+  fileUrl: string;
+  mimeType: string;
+  sizeBytes: number;
+}
 
 // Profile & Academic Data
 export interface IPersonalInfo {

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import api from '../../services/api';
 import { StatusBadge } from '../../components/common/StatusBadge';
+import { useLanguage } from '../../context/LanguageContext';
 import {
   Users2,
   Send,
@@ -12,6 +13,7 @@ import {
 } from 'lucide-react';
 
 export const DelegationPage: React.FC = () => {
+  const { t } = useLanguage();
   const [delegations, setDelegations] = useState<any[]>([]);
   const [documents, setDocuments] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -69,7 +71,7 @@ export const DelegationPage: React.FC = () => {
       });
 
       if (res.data.success) {
-        setSuccessMsg('تم تقديم طلب التوكيل بنجاح وهو الآن قيد المراجعة الإدارية.');
+        setSuccessMsg(t('del_ok', 'تم تقديم طلب التوكيل بنجاح وهو الآن قيد المراجعة الإدارية.', 'Delegation request submitted and is now under administrative review.'));
         setRepName('');
         setRepNationalId('');
         setRepPhone('');
@@ -78,7 +80,7 @@ export const DelegationPage: React.FC = () => {
         fetchDelegations();
       }
     } catch (err: any) {
-      setErrorMsg(err.response?.data?.message || 'فشل تقديم طلب التوكيل.');
+      setErrorMsg(err.response?.data?.message || t('del_err', 'فشل تقديم طلب التوكيل.', 'Failed to submit delegation request.'));
     } finally {
       setIsSubmitting(false);
     }

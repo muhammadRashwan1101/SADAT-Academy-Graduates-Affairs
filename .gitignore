@@ -6,6 +6,9 @@ build/
 data/
 uploads/*
 !uploads/.gitkeep
+server/src/uploads/
+server/src/uploads_test/
+*.tsbuildinfo
 *.log
 .DS_Store
 Thumbs.db

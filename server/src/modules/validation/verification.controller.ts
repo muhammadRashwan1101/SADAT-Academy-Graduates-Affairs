@@ -633,7 +633,7 @@ export class VerificationController {
       }
 
       const vReq = await VerificationRequest.findById(requestId);
-      if (!vReq || vReq.companyId.toString() !== company._id.toString()) {
+      if (!vReq || !vReq.companyId || vReq.companyId.toString() !== company._id.toString()) {
         throw new ForbiddenError('لا يمكنك الوصول لطلب شركة أخرى');
       }
 
@@ -899,23 +899,376 @@ export class VerificationController {
     }
   }
 
+  // ══════════════════════════════════════════════════════════════════════════
+  // LEGACY (OLD PAPER) CERTIFICATE VERIFICATION — UPLOAD & MANUAL ADMIN REVIEW
+  // ══════════════════════════════════════════════════════════════════════════
+
+  private async createLegacyVerification(req: Request, company?: any) {
+    const file = (req as any).file as Express.Multer.File | undefined;
+    if (!file) {
+      throw new BadRequestError('يرجى إرفاق صورة أو ملف PDF واضح للشهادة القديمة المطلوب التحقق منها');
+    }
+
+    const body = req.body || {};
+    const graduateFullNameAr = (body.graduateFullNameAr || '').trim();
+    const graduateFullNameEn = (body.graduateFullNameEn || '').trim();
+    const nationalId = (body.nationalId || '').trim();
+    const studentCode = (body.studentCode || '').trim().toUpperCase();
+    const faculty = (body.faculty || '').trim();
+    const department = (body.department || '').trim();
+    const graduationYear = parseInt(String(body.graduationYear || ''), 10);
+    const graduationRound = (body.graduationRound || 'may').trim();
+    const gradeEquivalent = (body.gradeEquivalent || '').trim();
+    const certificateType = (body.certificateType || 'graduation_certificate_ar').trim();
+    const paperCertificateNumber = (body.paperCertificateNumber || '').trim().toUpperCase();
+    const issueDateOnPaper = (body.issueDateOnPaper || '').trim();
+    const purpose = (body.purpose || '').trim();
+
+    if (!graduateFullNameAr || graduateFullNameAr.length < 3) {
+      throw new BadRequestError('اسم الخريج الكامل باللغة العربية مطلوب');
+    }
+    if (!faculty) {
+      throw new BadRequestError('الكلية المانحة للشهادة مطلوبة');
+    }
+    if (!department) {
+      throw new BadRequestError('التخصص أو القسم الأكاديمي مطلوب');
+    }
+    const maxYear = new Date().getFullYear() + 1;
+    if (!Number.isFinite(graduationYear) || graduationYear < 1970 || graduationYear > maxYear) {
+      throw new BadRequestError(`يرجى إدخال سنة تخرج صحيحة (1970 - ${maxYear})`);
+    }
+    if (!gradeEquivalent) {
+      throw new BadRequestError('التقدير العام المسجل بالشهادة مطلوب');
+    }
+    if (!purpose || purpose.length < 3) {
+      throw new BadRequestError('الغرض من التحقق مطلوب');
+    }
+
+    const requesterName = (body.requesterName || company?.authorizedPerson || '').trim();
+    const organizationName = (body.organizationName || company?.companyName || '').trim();
+    const requesterEmail = (body.requesterEmail || company?.contactEmail || '').trim().toLowerCase();
+    const requesterPhone = (body.requesterPhone || company?.contactPhone || '').trim();
+
+    if (!company && !requesterName) {
+      throw new BadRequestError('اسم مقدم الطلب أو الجهة المستعلمة مطلوب');
+    }
+    if (!company && !requesterEmail && !requesterPhone) {
+      throw new BadRequestError('يرجى إدخال البريد الإلكتروني أو رقم الهاتف لمتابعة نتيجة المراجعة');
+    }
+
+    const referenceNumber = generateRequestReference('LEG');
+    const serialOrPaperRef = paperCertificateNumber || `LEGACY-${graduationYear}-${referenceNumber.slice(-4)}`;
+    const fileUrl = `/uploads/documents/${file.filename}`;
+
+    const verificationReq = await VerificationRequest.create({
+      companyId: company?._id,
+      verificationType: 'legacy_upload',
+      requesterType: company ? 'company' : 'public_visitor',
+      requesterInfo: {
+        requesterName: requesterName || undefined,
+        organizationName: organizationName || undefined,
+        requesterEmail: requesterEmail || undefined,
+        requesterPhone: requesterPhone || undefined,
+      },
+      certificateSerialNumber: serialOrPaperRef,
+      candidateName: graduateFullNameAr,
+      purpose,
+      referenceNumber,
+      feeAmount: 0,
+      paymentStatus: 'waived',
+      verificationStatus: 'in_review',
+      legacyCertificateData: {
+        graduateFullNameAr,
+        graduateFullNameEn: graduateFullNameEn || undefined,
+        nationalId: nationalId || undefined,
+        studentCode: studentCode || undefined,
+        faculty,
+        department,
+        graduationYear,
+        graduationRound,
+        gradeEquivalent,
+        certificateType,
+        paperCertificateNumber: paperCertificateNumber || undefined,
+        issueDateOnPaper: issueDateOnPaper || undefined,
+      },
+      uploadedCertificate: {
+        originalFileName: file.originalname,
+        filePath: file.path,
+        fileUrl,
+        mimeType: file.mimetype,
+        sizeBytes: file.size,
+      },
+    });
+
+    // Notify Admins for manual archive inspection
+    const admins = await User.find({
+      role: { $in: ['admin', 'department_reviewer'] },
+      accountStatus: 'active',
+    }).select('_id');
+    if (admins.length > 0) {
+      const notifications = admins.map((a) => ({
+        recipientId: a._id,
+        title: 'طلب تحقق يدوي لشهادة قديمة',
+        message: `تم رفع شهادة ورقية قديمة للخريج "${graduateFullNameAr}" (دفعة ${graduationYear}) برقم مرجعي ${referenceNumber} وتحتاج للمراجعة والاعتماد اليدوي.`,
+        type: 'info' as const,
+        relatedEntity: { entityType: 'VerificationRequest', entityId: verificationReq._id.toString() },
+        link: '/admin/verifications',
+      }));
+      await Notification.insertMany(notifications);
+    }
+
+    await recordAuditLog({
+      actorId: req.user?.userId || 'PUBLIC_LEGACY_SUBMITTER',
+      actorRole: company ? 'company' : 'public',
+      action: 'LEGACY_VERIFICATION_SUBMITTED',
+      entityType: 'VerificationRequest',
+      entityId: verificationReq._id.toString(),
+      notes: `Submitted legacy certificate verification ${referenceNumber} for ${graduateFullNameAr} (${graduationYear})`,
+      ipAddress: req.ip,
+    });
+
+    return verificationReq;
+  }
+
+  /**
+   * Public Legacy Certificate Upload Submission
+   */
+  async submitPublicLegacyRequest(req: Request, res: Response, next: NextFunction) {
+    try {
+      const vReq = await this.createLegacyVerification(req);
+      return res.status(201).json({
+        success: true,
+        message: 'تم استلام ملف الشهادة القديمة والبيانات بنجاح وإحالتها للمراجعة اليدوية من قِبل الإدارة.',
+        data: {
+          referenceNumber: vReq.referenceNumber,
+          verificationStatus: vReq.verificationStatus,
+          verificationType: vReq.verificationType,
+          certificateSerialNumber: vReq.certificateSerialNumber,
+          createdAt: vReq.createdAt,
+        },
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  /**
+   * Public Tracking Lookup for Legacy Verification Request by Reference Number
+   */
+  async getPublicLegacyStatus(req: Request, res: Response, next: NextFunction) {
+    try {
+      const ref = (req.params.referenceNumber || '').trim().toUpperCase();
+      if (!ref) {
+        throw new BadRequestError('رقم المرجع مطلوب للاستعلام');
+      }
+
+      const vReq = await VerificationRequest.findOne({
+        referenceNumber: ref,
+        verificationType: 'legacy_upload',
+      });
+
+      if (!vReq) {
+        return res.status(404).json({
+          success: false,
+          message: 'لم يتم العثور على طلب تحقق يدوي بهذا الرقم المرجعي.',
+        });
+      }
+
+      return res.json({
+        success: true,
+        data: {
+          referenceNumber: vReq.referenceNumber,
+          verificationType: vReq.verificationType,
+          verificationStatus: vReq.verificationStatus,
+          candidateName: vReq.candidateName,
+          legacyCertificateData: vReq.legacyCertificateData,
+          adminReview: vReq.adminReview
+            ? {
+                decision: vReq.adminReview.decision,
+                reviewedByName: vReq.adminReview.reviewedByName,
+                reviewedAt: vReq.adminReview.reviewedAt,
+                reviewComments: vReq.adminReview.reviewComments,
+              }
+            : undefined,
+          resultSnapshot: vReq.verificationStatus === 'verified' ? vReq.resultSnapshot : undefined,
+          createdAt: vReq.createdAt,
+          completedAt: vReq.completedAt,
+        },
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  /**
+   * Authenticated Company Legacy Certificate Upload Submission
+   */
+  async submitCompanyLegacyRequest(req: Request, res: Response, next: NextFunction) {
+    try {
+      const company = await Company.findOne({ userId: req.user!.userId });
+      if (!company) {
+        throw new NotFoundError('ملف جهة العمل غير مسجل بالنظام');
+      }
+
+      const vReq = await this.createLegacyVerification(req, company);
+      return res.status(201).json({
+        success: true,
+        message: 'تم إرسال طلب التحقق اليدوي للشهادة القديمة بنجاح وسيتم إشعاركم فور مراجعتها من الإدارة.',
+        data: {
+          verificationRequest: vReq,
+        },
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  /**
+   * Admin Manual Approval / Rejection of Legacy Certificate Verification Request
+   */
+  async reviewLegacyRequestByAdmin(req: Request, res: Response, next: NextFunction) {
+    try {
+      const { requestId } = req.params;
+      const { decision, reviewComments } = req.body || {};
+
+      if (decision !== 'approved' && decision !== 'rejected') {
+        throw new BadRequestError('يرجى تحديد قرار المراجعة: approved أو rejected');
+      }
+      if (decision === 'rejected' && (!reviewComments || !String(reviewComments).trim())) {
+        throw new BadRequestError('يرجى كتابة سبب الرفض أو عدم المطابقة لتوضيحه لمقدم الطلب');
+      }
+
+      const vReq = await VerificationRequest.findById(requestId);
+      if (!vReq) {
+        throw new NotFoundError('طلب التحقق المطلوب غير موجود');
+      }
+      if (vReq.verificationType !== 'legacy_upload') {
+        throw new BadRequestError('هذا الطلب رقمي تلقائي ولا يخضع للمراجعة اليدوية للشهادات القديمة');
+      }
+
+      const reviewerUser = await User.findById(req.user!.userId).select('name');
+      const reviewerName = reviewerUser?.name || 'مسؤول إدارة شؤون الخريجين';
+      const now = new Date();
+      const legacy = vReq.legacyCertificateData || ({} as any);
+
+      vReq.reviewedBy = req.user!.userId as any;
+      vReq.completedAt = now;
+      vReq.adminReview = {
+        decision,
+        reviewedBy: req.user!.userId as any,
+        reviewedByName: reviewerName,
+        reviewedAt: now,
+        reviewComments: reviewComments ? String(reviewComments).trim() : undefined,
+      };
+
+      if (decision === 'approved') {
+        vReq.verificationStatus = 'verified';
+        vReq.resultSnapshot = {
+          serialNumber: legacy.paperCertificateNumber || vReq.certificateSerialNumber,
+          status: 'valid',
+          certificateType: (legacy.certificateType || 'graduation_certificate_ar') as any,
+          certificateTitleAr: 'شهادة تخرج ورقية معتمدة (مراجعة أرشيف يدوية)',
+          certificateTitleEn: 'Authenticated Legacy Graduation Certificate',
+          studentNameAr: legacy.graduateFullNameAr || vReq.candidateName,
+          studentNameEn: legacy.graduateFullNameEn || legacy.graduateFullNameAr || vReq.candidateName,
+          studentId: legacy.studentCode || legacy.nationalId || 'LEGACY-ARCHIVE',
+          facultyAr: legacy.faculty || 'أكاديمية السادات للعلوم الإدارية',
+          facultyEn: 'Sadat Academy for Management Sciences',
+          specializationAr: legacy.department || '—',
+          specializationEn: legacy.department || '—',
+          graduationYear: Number(legacy.graduationYear) || 2000,
+          graduationRound: legacy.graduationRound || 'may',
+          gradeEquivalentAr: legacy.gradeEquivalent || '—',
+          gradeEquivalentEn: legacy.gradeEquivalent || '—',
+          issueDate: legacy.issueDateOnPaper || now.toISOString(),
+          issuingAuthority: 'أكاديمية السادات للعلوم الإدارية (اعتماد أرشيفي يدوي)',
+          verificationUrl: `${config.publicVerificationBaseUrl}?ref=${vReq.referenceNumber}`,
+          isAuthentic: true,
+          notes: reviewComments ? String(reviewComments).trim() : 'تمت مطابقة صورة الشهادة القديمة مع سجلات الأرشيف الورقي بالأكاديمية.',
+        };
+      } else {
+        vReq.verificationStatus = 'rejected';
+        vReq.resultSnapshot = {
+          serialNumber: legacy.paperCertificateNumber || vReq.certificateSerialNumber,
+          isAuthentic: false,
+          status: 'rejected',
+          notes: String(reviewComments).trim(),
+        } as any;
+      }
+
+      await vReq.save();
+
+      if (vReq.companyId) {
+        const company = await Company.findById(vReq.companyId);
+        if (company) {
+          await Notification.create({
+            recipientId: company.userId,
+            title:
+              decision === 'approved'
+                ? 'تم اعتماد مطابقة الشهادة القديمة'
+                : 'تم رفض طلب التحقق من الشهادة القديمة',
+            message:
+              decision === 'approved'
+                ? `تمت مراجعة واعتماد الشهادة القديمة للخريج "${vReq.candidateName}" (مرجع: ${vReq.referenceNumber}).`
+                : `تعذر اعتماد الشهادة القديمة للخريج "${vReq.candidateName}" (مرجع: ${vReq.referenceNumber}). السبب: ${String(reviewComments).trim()}`,
+            type: decision === 'approved' ? 'success' : 'warning',
+            relatedEntity: { entityType: 'VerificationRequest', entityId: vReq._id.toString() },
+            link: '/company/history',
+          });
+        }
+      }
+
+      await recordAuditLog({
+        actorId: req.user!.userId,
+        actorRole: req.user!.role,
+        action: `ADMIN_LEGACY_VERIFICATION_${decision.toUpperCase()}`,
+        entityType: 'VerificationRequest',
+        entityId: vReq._id.toString(),
+        notes: `${decision} legacy verification ${vReq.referenceNumber}: ${reviewComments || ''}`,
+        ipAddress: req.ip,
+      });
+
+      return res.json({
+        success: true,
+        message:
+          decision === 'approved'
+            ? 'تم اعتماد الشهادة القديمة وإصدار نتيجة المصادقة بنجاح'
+            : 'تم تسجيل رفض طلب الشهادة القديمة وإخطار الجهة المستعلمة',
+        data: vReq,
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+
   /**
    * Admin view all verification requests
    */
   async listForAdmin(req: Request, res: Response, next: NextFunction) {
     try {
-      const { status, search, page, limit } = req.query;
+      const { status, search, verificationType, page, limit } = req.query;
       const pageNum = page ? parseInt(page as string, 10) : 1;
-      const limitNum = limit ? parseInt(limit as string, 10) : 15;
+      const limitNum = limit ? parseInt(limit as string, 10) : 25;
       const skip = (pageNum - 1) * limitNum;
 
       const filter: any = {};
       if (status) {
         filter.verificationStatus = status;
       }
+      if (verificationType && verificationType !== 'all') {
+        filter.verificationType = verificationType;
+      }
       if (search) {
         const regex = new RegExp((search as string).trim(), 'i');
-        filter.$or = [{ certificateSerialNumber: regex }, { candidateName: regex }, { referenceNumber: regex }];
+        filter.$or = [
+          { certificateSerialNumber: regex },
+          { candidateName: regex },
+          { referenceNumber: regex },
+          { 'legacyCertificateData.graduateFullNameAr': regex },
+          { 'legacyCertificateData.graduateFullNameEn': regex },
+          { 'legacyCertificateData.paperCertificateNumber': regex },
+          { 'requesterInfo.organizationName': regex },
+        ];
       }
 
       const [requests, total] = await Promise.all([

@@ -1,8 +1,23 @@
 import mongoose, { Document, Schema } from 'mongoose';
-import { CompanyVerificationStatus, VerificationPaymentStatus, ICertificateVerificationResult } from '../../../shared/types';
+import {
+  CompanyVerificationStatus,
+  VerificationPaymentStatus,
+  VerificationType,
+  ICertificateVerificationResult,
+  ILegacyCertificateData,
+  IUploadedCertificateFile,
+} from '../../../shared/types';
 
 export interface IVerificationRequestDocument extends Document {
-  companyId: mongoose.Types.ObjectId;
+  companyId?: mongoose.Types.ObjectId;
+  verificationType: VerificationType;
+  requesterType: 'company' | 'public_visitor';
+  requesterInfo?: {
+    requesterName?: string;
+    organizationName?: string;
+    requesterEmail?: string;
+    requesterPhone?: string;
+  };
   certificateSerialNumber: string;
   candidateName: string;
   purpose: string;
@@ -12,6 +27,15 @@ export interface IVerificationRequestDocument extends Document {
   paymentId?: mongoose.Types.ObjectId;
   contractNumber?: string;
   verificationStatus: CompanyVerificationStatus;
+  legacyCertificateData?: ILegacyCertificateData;
+  uploadedCertificate?: IUploadedCertificateFile;
+  adminReview?: {
+    decision?: 'approved' | 'rejected';
+    reviewedBy?: mongoose.Types.ObjectId;
+    reviewedByName?: string;
+    reviewedAt?: Date;
+    reviewComments?: string;
+  };
   resultSnapshot?: ICertificateVerificationResult;
   reviewedBy?: mongoose.Types.ObjectId;
   completedAt?: Date;
@@ -22,8 +46,33 @@ export interface IVerificationRequestDocument extends Document {
 
 const VerificationRequestSchema = new Schema<IVerificationRequestDocument>(
   {
-    companyId: { type: Schema.Types.ObjectId, ref: 'Company', required: true, index: true },
-    certificateSerialNumber: { type: String, required: true, uppercase: true, trim: true, index: true },
+    companyId: { type: Schema.Types.ObjectId, ref: 'Company', required: false, index: true },
+    verificationType: {
+      type: String,
+      enum: ['digital_serial', 'legacy_upload'],
+      default: 'digital_serial',
+      index: true,
+    },
+    requesterType: {
+      type: String,
+      enum: ['company', 'public_visitor'],
+      default: 'company',
+      index: true,
+    },
+    requesterInfo: {
+      requesterName: { type: String, trim: true },
+      organizationName: { type: String, trim: true },
+      requesterEmail: { type: String, trim: true, lowercase: true },
+      requesterPhone: { type: String, trim: true },
+    },
+    certificateSerialNumber: {
+      type: String,
+      required: false,
+      default: 'LEGACY-PAPER',
+      uppercase: true,
+      trim: true,
+      index: true,
+    },
     candidateName: { type: String, required: true, trim: true },
     purpose: { type: String, required: true, trim: true },
     referenceNumber: { type: String, required: true, unique: true, index: true },
@@ -38,9 +87,18 @@ const VerificationRequestSchema = new Schema<IVerificationRequestDocument>(
     contractNumber: { type: String, trim: true },
     verificationStatus: {
       type: String,
-      enum: ['pending_payment', 'in_review', 'verified', 'not_found', 'revoked', 'superseded'],
+      enum: ['pending_payment', 'in_review', 'verified', 'rejected', 'not_found', 'revoked', 'superseded'],
       default: 'pending_payment',
       index: true,
+    },
+    legacyCertificateData: { type: Schema.Types.Mixed },
+    uploadedCertificate: { type: Schema.Types.Mixed },
+    adminReview: {
+      decision: { type: String, enum: ['approved', 'rejected'] },
+      reviewedBy: { type: Schema.Types.ObjectId, ref: 'User' },
+      reviewedByName: { type: String, trim: true },
+      reviewedAt: { type: Date },
+      reviewComments: { type: String, trim: true },
     },
     resultSnapshot: { type: Schema.Types.Mixed },
     reviewedBy: { type: Schema.Types.ObjectId, ref: 'User' },

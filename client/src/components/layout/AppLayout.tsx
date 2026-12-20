@@ -35,12 +35,13 @@ import {
   Loader2,
   ArrowRight,
   ExternalLink,
+  ScanLine,
 } from 'lucide-react';
 import Logo from '../../assets/logo.jpg';
 
 export const AppLayout: React.FC = () => {
   const { user, profile, token, logout } = useAuth();
-  const { language, toggleLanguage } = useLanguage();
+  const { language, direction, toggleLanguage, t } = useLanguage();
   const location = useLocation();
   const navigate = useNavigate();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
@@ -146,36 +147,37 @@ export const AppLayout: React.FC = () => {
 
   // Navigation Items
   const studentNavItems = [
-    { to: '/student', label: 'لوحة الخريج', icon: LayoutDashboard },
-    { to: '/student/profile', label: 'الملف الأكاديمي والشخصي', icon: UserCheck },
-    { to: '/student/clearance', label: 'متابعة إخلاء الطرف (4 جهات)', icon: FileCheck2 },
-    { to: '/student/documents', label: 'مركز رفع المستندات', icon: FileText },
-    { to: '/student/request-certificate', label: 'طلب استخراج شهادة', icon: FilePlus },
-    { to: '/student/requests', label: 'طلباتي ومتابعتها', icon: Clock },
-    { to: '/student/certificates', label: 'شهاداتي الرسمية الصادرة', icon: Award },
-    { to: '/student/delegation', label: 'طلب توكيل استلام', icon: Users2 },
-    { to: '/student/corrections', label: 'طلب تصحيح بيانات أكاديمية', icon: FileEdit },
+    { to: '/student', label: t('nav_stu_dash', 'لوحة الخريج', 'Graduate Dashboard'), icon: LayoutDashboard },
+    { to: '/student/profile', label: t('nav_stu_prof', 'الملف الأكاديمي والشخصي', 'Academic & Personal Profile'), icon: UserCheck },
+    { to: '/student/clearance', label: t('nav_stu_clr', 'متابعة إخلاء الطرف (4 جهات)', 'Clearance Tracking (4 Depts)'), icon: FileCheck2 },
+    { to: '/student/documents', label: t('nav_stu_docs', 'مركز رفع المستندات', 'Document Upload Center'), icon: FileText },
+    { to: '/student/ocr-scanner', label: t('nav_stu_ocr', 'ماسح الوثائق الأكاديمية (OCR)', 'Academic Document Scanner (OCR)'), icon: ScanLine },
+    { to: '/student/request-certificate', label: t('nav_stu_reqc', 'طلب استخراج شهادة', 'Request Certificate'), icon: FilePlus },
+    { to: '/student/requests', label: t('nav_stu_reqs', 'طلباتي ومتابعتها', 'My Requests & Tracking'), icon: Clock },
+    { to: '/student/certificates', label: t('nav_stu_certs', 'شهاداتي الرسمية الصادرة', 'My Issued Certificates'), icon: Award },
+    { to: '/student/delegation', label: t('nav_stu_del', 'طلب توكيل استلام', 'Delegation Request'), icon: Users2 },
+    { to: '/student/corrections', label: t('nav_stu_corr', 'طلب تصحيح بيانات أكاديمية', 'Data Correction Request'), icon: FileEdit },
   ];
 
   const adminNavItems = [
-    { to: '/admin', label: 'لوحة التحكم الرئيسية', icon: LayoutDashboard },
-    { to: '/admin/graduates', label: 'سجلات وقوائم الخريجين', icon: Search },
-    { to: '/admin/requests', label: 'طلبات استخراج الشهادات', icon: FileText },
-    { to: '/admin/clearance', label: 'متابعة إخلاء الطرف', icon: FileCheck2 },
-    { to: '/admin/delegations', label: 'التوكيلات الرسمية', icon: Users2 },
-    { to: '/admin/corrections', label: 'مذكرات تصحيح البيانات', icon: FileEdit },
-    { to: '/admin/analytics', label: 'تقارير الجودة ومجلس الأكاديمية', icon: BarChart3 },
-    { to: '/admin/document-reviews', label: 'مراجعة المستندات الواردة', icon: Inbox },
-    { to: '/admin/verifications', label: 'استعلامات وتدقيق الشركات', icon: Building2 },
+    { to: '/admin', label: t('nav_adm_dash', 'لوحة التحكم الرئيسية', 'Admin Dashboard'), icon: LayoutDashboard },
+    { to: '/admin/graduates', label: t('nav_adm_grads', 'سجلات وقوائم الخريجين', 'Graduate Records'), icon: Search },
+    { to: '/admin/requests', label: t('nav_adm_reqs', 'طلبات استخراج الشهادات', 'Certificate Requests'), icon: FileText },
+    { to: '/admin/clearance', label: t('nav_adm_clr', 'متابعة إخلاء الطرف', 'Clearance Management'), icon: FileCheck2 },
+    { to: '/admin/delegations', label: t('nav_adm_del', 'التوكيلات الرسمية', 'Official Delegations'), icon: Users2 },
+    { to: '/admin/corrections', label: t('nav_adm_corr', 'مذكرات تصحيح البيانات', 'Data Corrections'), icon: FileEdit },
+    { to: '/admin/analytics', label: t('nav_adm_ana', 'تقارير الجودة ومجلس الأكاديمية', 'Quality & Analytics Reports'), icon: BarChart3 },
+    { to: '/admin/document-reviews', label: t('nav_adm_docr', 'مراجعة المستندات الواردة', 'Incoming Document Reviews'), icon: Inbox },
+    { to: '/admin/verifications', label: t('nav_adm_ver', 'استعلامات وتدقيق الشركات', 'Company & Legacy Verifications'), icon: Building2 },
     ...(user?.role === 'admin'
-      ? [{ to: '/admin/users', label: 'إدارة المستخدمين والصلاحيات', icon: Sliders }]
+      ? [{ to: '/admin/users', label: t('nav_adm_usr', 'إدارة المستخدمين والصلاحيات', 'Users & Permissions'), icon: Sliders }]
       : []),
   ];
 
   const companyNavItems = [
-    { to: '/company', label: 'لوحة جهة العمل', icon: LayoutDashboard },
-    { to: '/company/new-request', label: 'التحقق من صحة شهادة', icon: ShieldCheck },
-    { to: '/company/history', label: 'سجل التحقق والإيصالات', icon: Clock },
+    { to: '/company', label: t('nav_cmp_dash', 'لوحة جهة العمل', 'Employer Dashboard'), icon: LayoutDashboard },
+    { to: '/company/new-request', label: t('nav_cmp_new', 'التحقق من صحة شهادة', 'Verify a Certificate'), icon: ShieldCheck },
+    { to: '/company/history', label: t('nav_cmp_hist', 'سجل التحقق والإيصالات', 'Verification History'), icon: Clock },
   ];
 
   let currentNavItems = studentNavItems;
@@ -234,7 +236,7 @@ export const AppLayout: React.FC = () => {
                 onFocus={() => {
                   if (searchResults.totalResults > 0) setIsSearchOpen(true);
                 }}
-                placeholder={isAdmin ? "بحث شامل (أي طالب، كود، شهادة، إخلاء طرف، شركة)..." : "بحث بالرقم القومي أو كود الطالب..."}
+                placeholder={isAdmin ? t('nav_search_adm', 'بحث شامل (أي طالب، كود، شهادة، إخلاء طرف، شركة)...', 'Global search (student, ID, certificate, clearance, company)...') : t('nav_search_stu', 'بحث بالرقم القومي أو كود الطالب...', 'Search by National ID or Student ID...')}
                 className="w-full h-10 pr-10 pl-9 rounded-xl text-xs bg-[#F1F5F9] border border-transparent focus:border-slate-300 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F203C]/20 transition-all text-slate-800 placeholder-slate-400"
               />
               <button
@@ -465,7 +467,7 @@ export const AppLayout: React.FC = () => {
                 className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#0F203C] bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors"
               >
                 <CheckCircle className="w-3.5 h-3.5 text-emerald-600" />
-                <span>التحقق من شهادة</span>
+                <span>{t('hdr_verify', 'التحقق من شهادة', 'Verify Certificate')}</span>
               </Link>
             )}
 
@@ -511,8 +513,8 @@ export const AppLayout: React.FC = () => {
       <div className="flex-1 flex overflow-hidden">
         {/* Sidebar */}
         <aside
-          className={`fixed inset-y-0 right-0 z-30 w-64 md:w-72 bg-white text-slate-800 border-l border-slate-200/80 flex flex-col justify-between transform transition-transform duration-200 ease-in-out lg:static lg:translate-x-0 ${
-            isSidebarOpen ? 'translate-x-0' : 'translate-x-full lg:translate-x-0'
+          className={`fixed inset-y-0 ${direction === 'rtl' ? 'right-0 border-l' : 'left-0 border-r'} z-30 w-64 md:w-72 bg-white text-slate-800 border-slate-200/80 flex flex-col justify-between transform transition-transform duration-200 ease-in-out lg:static lg:translate-x-0 ${
+            isSidebarOpen ? 'translate-x-0' : direction === 'rtl' ? 'translate-x-full lg:translate-x-0' : '-translate-x-full lg:translate-x-0'
           }`}
         >
           <div className="flex flex-col flex-1 overflow-y-auto">
@@ -520,7 +522,7 @@ export const AppLayout: React.FC = () => {
             <div className="p-4 pb-2">
               <div className="flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-xl bg-[#E9F2FF] text-[#1E4A78] text-xs font-bold shadow-xs">
                 <Calendar className="w-3.5 h-3.5 text-[#1E4A78]" />
-                <span>العام الجامعي ٢٠٢٧/٢٠٢٦</span>
+                <span>{t('hdr_ay', 'العام الجامعي ٢٠٢٧/٢٠٢٦', 'Academic Year 2026/2027')}</span>
               </div>
             </div>
 
@@ -554,7 +556,7 @@ export const AppLayout: React.FC = () => {
             {user?.role === 'student' && (
               <div className="px-3 pb-3 space-y-1.5 border-t border-slate-100 pt-3">
                 <p className="px-2 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                  بوابات الطالب
+                  {t('nav_portals_hdr', 'بوابات الطالب', 'Student Portals')}
                 </p>
                 <button
                   type="button"
@@ -563,7 +565,7 @@ export const AppLayout: React.FC = () => {
                 >
                   <span className="flex items-center gap-2.5 truncate">
                     <Briefcase className="w-4 h-4 text-amber-300 shrink-0" />
-                    <span className="truncate">البوابة المهنية الذكية</span>
+                    <span className="truncate">{t('nav_careers_btn', 'بوابة التوظيف - أكاديمية السادات', 'Sadat Academy Careers Portal')}</span>
                   </span>
                   <ExternalLink className="w-3.5 h-3.5 shrink-0 text-amber-300" />
                 </button>
@@ -573,7 +575,7 @@ export const AppLayout: React.FC = () => {
                   className="w-full flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 hover:text-[#0F203C] transition-colors"
                 >
                   <Layers className="w-4 h-4 text-slate-400 shrink-0" />
-                  <span>تبديل البوابة (الاختيار)</span>
+                  <span>{t('navigation.portalSelector')}</span>
                 </Link>
               </div>
             )}
@@ -583,12 +585,12 @@ export const AppLayout: React.FC = () => {
           <div className="p-4 border-t border-slate-100 bg-[#FBFDFE]">
             <div className="flex items-start gap-2.5">
               <div className="w-2.5 h-2.5 rounded-full bg-sky-500 animate-pulse mt-1 shrink-0" />
-              <div className="text-right">
+              <div className="text-start">
                 <p className="text-xs font-bold text-slate-800 leading-tight">
-                  الربط الشبكي الحكومي
+                  {t('nav_gov_link', 'الربط الشبكي الحكومي', 'Government Network Link')}
                 </p>
                 <p className="text-[10px] text-slate-500 mt-0.5">
-                  متصل بنظام المجلس الأعلى للجامعات
+                  {t('nav_scu_conn', 'متصل بنظام المجلس الأعلى للجامعات', 'Connected to Supreme Council of Universities')}
                 </p>
               </div>
             </div>

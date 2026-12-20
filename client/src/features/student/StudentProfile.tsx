@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../../services/api';
 import { SadatLoader } from '../../components/common/SadatLoader';
+import { useLanguage } from '../../context/LanguageContext';
 import {
   GraduationCap,
   User,
@@ -17,6 +18,7 @@ import {
 } from 'lucide-react';
 
 export const StudentProfile: React.FC = () => {
+  const { t } = useLanguage();
   const [profile, setProfile] = useState<any>(null);
   const [phone, setPhone] = useState('');
   const [address, setAddress] = useState('');
@@ -58,18 +60,18 @@ export const StudentProfile: React.FC = () => {
         address,
       });
       if (res.data.success) {
-        setSuccessMsg('تم تحديث بيانات الاتصال بنجاح.');
+        setSuccessMsg(t('prof_saved', 'تم تحديث بيانات الاتصال بنجاح.', 'Contact details updated successfully.'));
         setProfile(res.data.data);
       }
     } catch (err: any) {
-      setErrorMsg(err.response?.data?.message || 'فشل تحديث بيانات الاتصال.');
+      setErrorMsg(err.response?.data?.message || t('prof_err', 'فشل تحديث بيانات الاتصال.', 'Failed to update contact details.'));
     } finally {
       setIsSaving(false);
     }
   };
 
   if (isLoading) {
-    return <SadatLoader message="جاري تحميل الملف الأكاديمي للخريج..." />;
+    return <SadatLoader message={t('prof_loading', 'جاري تحميل الملف الأكاديمي للخريج...', 'Loading graduate academic profile...')} />;
   }
 
   const acad = profile?.academicInformation || {};
@@ -81,10 +83,10 @@ export const StudentProfile: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-slate-200 gap-4">
         <div>
           <h2 className="text-2xl font-black text-sadat-navy tracking-tight">
-            ملف الخريج والسجل الأكاديمي
+            {t('prof_title', 'ملف الخريج والسجل الأكاديمي', 'Graduate Profile & Academic Record')}
           </h2>
           <p className="text-xs sm:text-sm text-slate-500 mt-1">
-            البيانات الرسمية المعتمدة لدى الإدارة العامة لشؤون الخريجين بأكاديمية السادات
+            {t('prof_sub', 'البيانات الرسمية المعتمدة لدى الإدارة العامة لشؤون الخريجين بأكاديمية السادات', 'Official verified records at Sadat Academy Graduates Affairs')}
           </p>
         </div>
 

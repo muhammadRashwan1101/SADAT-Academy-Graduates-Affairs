@@ -17,16 +17,23 @@ import {
   PlayCircle,
   RefreshCw,
   PlusCircle,
+  FileUp,
+  XCircle,
 } from 'lucide-react';
 
 export const AdminVerificationsPage: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<'requests' | 'contracts'>('requests');
+  const [activeTab, setActiveTab] = useState<'requests' | 'legacy' | 'contracts'>('requests');
   const [requests, setRequests] = useState<any[]>([]);
   const [contracts, setContracts] = useState<any[]>([]);
   const [statusFilter, setStatusFilter] = useState('');
   const [search, setSearch] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [selectedReq, setSelectedReq] = useState<any>(null);
+
+  // Legacy Review Modal state
+  const [legacyReviewComments, setLegacyReviewComments] = useState('');
+  const [isReviewingLegacy, setIsReviewingLegacy] = useState(false);
+  const [legacyReviewError, setLegacyReviewError] = useState('');
 
   // Contract Action Modal state
   const [selectedCompany, setSelectedCompany] = useState<any>(null);
@@ -39,12 +46,16 @@ export const AdminVerificationsPage: React.FC = () => {
   const [actionSuccess, setActionSuccess] = useState('');
   const [actionError, setActionError] = useState('');
 
-  const fetchVerifications = async () => {
+  const fetchVerifications = async (tabOverride?: 'requests' | 'legacy') => {
+    const targetTab = tabOverride || (activeTab === 'legacy' ? 'legacy' : 'requests');
     try {
       setIsLoading(true);
       const params: any = {};
       if (statusFilter) params.status = statusFilter;
       if (search) params.search = search;
+      if (targetTab === 'legacy') {
+        params.verificationType = 'legacy_upload';
+      }
 
       const res = await api.get('/verification/admin/list', { params });
       if (res.data.success) {
@@ -72,12 +83,39 @@ export const AdminVerificationsPage: React.FC = () => {
   };
 
   useEffect(() => {
-    if (activeTab === 'requests') {
-      fetchVerifications();
+    if (activeTab === 'requests' || activeTab === 'legacy') {
+      fetchVerifications(activeTab);
     } else {
       fetchContracts();
     }
   }, [activeTab, statusFilter]);
+
+  const handleLegacyReviewDecision = async (decision: 'approved' | 'rejected') => {
+    if (!selectedReq) return;
+    if (decision === 'rejected' && !legacyReviewComments.trim()) {
+      setLegacyReviewError('يرجى إدخال سبب الرفض في حقل الملاحظات لإخطار الجهة المستعلمة.');
+      return;
+    }
+
+    try {
+      setIsReviewingLegacy(true);
+      setLegacyReviewError('');
+      const res = await api.patch(`/verification/admin/${selectedReq._id}/review`, {
+        decision,
+        reviewComments: legacyReviewComments.trim() || undefined,
+      });
+
+      if (res.data.success) {
+        setSelectedReq(null);
+        setLegacyReviewComments('');
+        fetchVerifications(activeTab === 'legacy' ? 'legacy' : 'requests');
+      }
+    } catch (err: any) {
+      setLegacyReviewError(err.response?.data?.message || 'تعذر حفظ قرار المراجعة اليدوية');
+    } finally {
+      setIsReviewingLegacy(false);
+    }
+  };
 
   const handleContractActionSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -126,32 +164,43 @@ export const AdminVerificationsPage: React.FC = () => {
         </div>
 
         {/* Tab Switcher */}
-        <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200">
+        <div className="flex flex-wrap items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200">
           <button
             onClick={() => setActiveTab('requests')}
-            className={`px-4 py-2 rounded-lg text-xs font-bold transition-all ${
+            className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-all ${
               activeTab === 'requests'
                 ? 'bg-white text-sadat-navy shadow-sm'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            سجلات استعلامات الشهادات ({requests.length})
+            كافة الاستعلامات
+          </button>
+          <button
+            onClick={() => setActiveTab('legacy')}
+            className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
+              activeTab === 'legacy'
+                ? 'bg-white text-amber-700 shadow-sm'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <FileUp className="w-3.5 h-3.5" />
+            <span>الشهادات القديمة (اعتماد يدوي)</span>
           </button>
           <button
             onClick={() => setActiveTab('contracts')}
-            className={`px-4 py-2 rounded-lg text-xs font-bold transition-all ${
+            className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-all ${
               activeTab === 'contracts'
                 ? 'bg-white text-sadat-navy shadow-sm'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            اتفاقيات وعقود التحقق المؤسسي ({contracts.length})
+            الاتفاقيات المؤسسية ({contracts.length})
           </button>
         </div>
       </div>
 
-      {/* ── TAB 1: INDIVIDUAL REQUESTS ──────────────────────────────────── */}
-      {activeTab === 'requests' && (
+      {/* ── TAB 1 & 2: INDIVIDUAL REQUESTS & LEGACY MANUAL REVIEW ───────── */}
+      {(activeTab === 'requests' || activeTab === 'legacy') && (
         <>
           {/* Filter Bar */}
           <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
@@ -163,7 +212,9 @@ export const AdminVerificationsPage: React.FC = () => {
                 className="p-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-sadat-navy outline-none text-slate-900 bg-white"
               >
                 <option value="">جميع الحالات</option>
-                <option value="verified">تم التحقق بنجاح (Verified)</option>
+                <option value="in_review">بانتظار المراجعة اليدوية (In Review)</option>
+                <option value="verified">تم التحقق والاعتماد (Verified)</option>
+                <option value="rejected">مرفوضة (Rejected)</option>
                 <option value="pending_payment">بانتظار السداد (Pending Payment)</option>
                 <option value="not_found">غير مقيدة بالسجلات (Not Found)</option>
                 <option value="revoked">ملغاة (Revoked)</option>
@@ -211,10 +262,18 @@ export const AdminVerificationsPage: React.FC = () => {
                     {requests.map((req) => (
                       <tr key={req._id} className="hover:bg-slate-50/70 transition-colors">
                         <td className="py-3.5 px-4 font-mono font-bold text-slate-900">
-                          {req.referenceNumber}
+                          <div>{req.referenceNumber}</div>
+                          {req.verificationType === 'legacy_upload' && (
+                            <span className="inline-block mt-0.5 px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-arabic text-[10px]">
+                              شهادة قديمة
+                            </span>
+                          )}
                         </td>
                         <td className="py-3.5 px-4 font-bold text-slate-800">
-                          {req.companyId?.companyName || (req.requesterType === 'public_visitor' ? 'زائر عام (FawryPay)' : 'جهة معتمدة')}
+                          {req.companyId?.companyName ||
+                            req.requesterInfo?.organizationName ||
+                            req.requesterInfo?.requesterName ||
+                            (req.requesterType === 'public_visitor' ? 'مستعلم عام' : 'جهة معتمدة')}
                         </td>
                         <td className="py-3.5 px-4 font-mono font-bold text-sadat-navy">
                           {req.certificateSerialNumber}
@@ -229,11 +288,15 @@ export const AdminVerificationsPage: React.FC = () => {
                                 ? 'bg-indigo-100 text-indigo-800'
                                 : req.paymentStatus === 'completed'
                                 ? 'bg-green-100 text-green-800'
+                                : req.paymentStatus === 'waived'
+                                ? 'bg-slate-100 text-slate-700'
                                 : 'bg-amber-100 text-amber-800'
                             }`}
                           >
                             {req.paymentStatus === 'contract_allowance'
                               ? 'عقد مؤسسي (رصيد باقة)'
+                              : req.paymentStatus === 'waived'
+                              ? 'مراجعة أرشيف يدوية'
                               : `${req.feeAmount} ج.م (${req.paymentStatus === 'completed' ? 'مسدد' : 'معلق'})`}
                           </span>
                         </td>
@@ -242,11 +305,23 @@ export const AdminVerificationsPage: React.FC = () => {
                         </td>
                         <td className="py-3.5 px-4 text-center">
                           <button
-                            onClick={() => setSelectedReq(req)}
-                            className="px-3 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-lg transition-colors text-[11px] inline-flex items-center gap-1"
+                            onClick={() => {
+                              setSelectedReq(req);
+                              setLegacyReviewComments(req.adminReview?.reviewComments || '');
+                              setLegacyReviewError('');
+                            }}
+                            className={`px-3 py-1 font-bold rounded-lg transition-colors text-[11px] inline-flex items-center gap-1 ${
+                              req.verificationType === 'legacy_upload' && req.verificationStatus === 'in_review'
+                                ? 'bg-sadat-navy text-white hover:bg-sadat-navyDark'
+                                : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+                            }`}
                           >
                             <Eye className="w-3.5 h-3.5" />
-                            <span>معاينة</span>
+                            <span>
+                              {req.verificationType === 'legacy_upload' && req.verificationStatus === 'in_review'
+                                ? 'فحص واعتماد'
+                                : 'معاينة'}
+                            </span>
                           </button>
                         </td>
                       </tr>
@@ -542,25 +617,81 @@ export const AdminVerificationsPage: React.FC = () => {
         </Modal>
       )}
 
-      {/* Details Modal */}
+      {/* Details & Manual Legacy Review Modal */}
       {selectedReq && (
         <Modal
           isOpen={!!selectedReq}
           onClose={() => setSelectedReq(null)}
-          title={`تفاصيل استعلام التحقق: ${selectedReq.referenceNumber}`}
-          description={`الجهة المستعلمة: ${selectedReq.companyId?.companyName || 'مستعلم عام'}`}
-          maxWidth="md"
+          title={
+            selectedReq.verificationType === 'legacy_upload'
+              ? `فحص ومراجعة شهادة قديمة: ${selectedReq.referenceNumber}`
+              : `تفاصيل استعلام التحقق: ${selectedReq.referenceNumber}`
+          }
+          description={`الجهة المستعلمة: ${
+            selectedReq.companyId?.companyName ||
+            selectedReq.requesterInfo?.organizationName ||
+            selectedReq.requesterInfo?.requesterName ||
+            'مستعلم عام'
+          }`}
+          maxWidth="lg"
         >
           <div className="space-y-4 text-xs font-arabic">
             <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-2">
-              <div>السيريال المستعلم عنه: <strong className="font-mono text-sadat-navy">{selectedReq.certificateSerialNumber}</strong></div>
-              <div>اسم المرشح: <strong className="text-slate-800">{selectedReq.candidateName}</strong></div>
+              <div className="flex items-center justify-between">
+                <span>
+                  المرجع / السيريال: <strong className="font-mono text-sadat-navy">{selectedReq.certificateSerialNumber}</strong>
+                </span>
+                <StatusBadge status={selectedReq.verificationStatus} size="sm" />
+              </div>
+              <div>اسم المرشح / الخريج: <strong className="text-slate-800">{selectedReq.candidateName}</strong></div>
               <div>الغرض: <span>{selectedReq.purpose}</span></div>
               <div>تاريخ الطلب: <span>{new Date(selectedReq.createdAt).toLocaleString('ar-EG')}</span></div>
-              <div>حالة السداد: <strong className="text-emerald-700">{selectedReq.paymentStatus}</strong></div>
+              {selectedReq.requesterInfo?.requesterEmail && (
+                <div>بيانات التواصل: <span className="font-sans">{selectedReq.requesterInfo.requesterEmail}</span> {selectedReq.requesterInfo.requesterPhone ? `• ${selectedReq.requesterInfo.requesterPhone}` : ''}</div>
+              )}
             </div>
 
-            {selectedReq.resultSnapshot && (
+            {selectedReq.verificationType === 'legacy_upload' && selectedReq.legacyCertificateData && (
+              <div className="p-4 bg-amber-50/50 rounded-xl border border-amber-200 space-y-3">
+                <span className="font-extrabold text-amber-950 block">بيانات الشهادة الورقية المرفوعة للمطابقة:</span>
+                <div className="grid grid-cols-2 gap-2.5 text-slate-700">
+                  <div>الاسم بالعربية: <strong className="block text-slate-900">{selectedReq.legacyCertificateData.graduateFullNameAr}</strong></div>
+                  <div>الاسم بالإنجليزية: <strong className="block text-slate-900 font-sans">{selectedReq.legacyCertificateData.graduateFullNameEn || '—'}</strong></div>
+                  <div>الكلية: <strong className="block text-slate-900">{selectedReq.legacyCertificateData.faculty}</strong></div>
+                  <div>التخصص: <strong className="block text-slate-900">{selectedReq.legacyCertificateData.department}</strong></div>
+                  <div>سنة ودور التخرج: <strong className="block text-slate-900">{selectedReq.legacyCertificateData.graduationYear} ({selectedReq.legacyCertificateData.graduationRound || 'may'})</strong></div>
+                  <div>التقدير العام: <strong className="block text-emerald-800">{selectedReq.legacyCertificateData.gradeEquivalent}</strong></div>
+                  <div>الرقم القومي / الكود: <strong className="block font-mono text-slate-900">{selectedReq.legacyCertificateData.nationalId || selectedReq.legacyCertificateData.studentCode || '—'}</strong></div>
+                  <div>رقم القيد الورقي: <strong className="block font-mono text-slate-900">{selectedReq.legacyCertificateData.paperCertificateNumber || '—'}</strong></div>
+                </div>
+              </div>
+            )}
+
+            {selectedReq.uploadedCertificate?.fileUrl && (
+              <div className="p-4 bg-white rounded-xl border border-slate-200 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-slate-800">صورة / ملف الشهادة المرفق:</span>
+                  <a
+                    href={selectedReq.uploadedCertificate.fileUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-sadat-navy font-bold rounded-lg transition-colors"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" />
+                    <span>فتح الملف في نافذة مستقلة</span>
+                  </a>
+                </div>
+                {selectedReq.uploadedCertificate.mimeType?.startsWith('image/') && (
+                  <img
+                    src={selectedReq.uploadedCertificate.fileUrl}
+                    alt="Uploaded Legacy Certificate"
+                    className="w-full max-h-64 object-contain rounded-lg border border-slate-200 bg-slate-50"
+                  />
+                )}
+              </div>
+            )}
+
+            {selectedReq.resultSnapshot && selectedReq.verificationType !== 'legacy_upload' && (
               <div className="p-4 bg-white rounded-xl border border-slate-200 space-y-2">
                 <span className="font-bold text-slate-800 block mb-1">النتيجة المصادق عليها:</span>
                 <div className="grid grid-cols-2 gap-2 text-slate-600">
@@ -569,6 +700,56 @@ export const AdminVerificationsPage: React.FC = () => {
                   <div>التقدير: <strong className="text-emerald-700">{selectedReq.resultSnapshot.gradeEquivalentAr || '—'}</strong></div>
                   <div>دفعة التخرج: <strong>{selectedReq.resultSnapshot.graduationYear || '—'}</strong></div>
                 </div>
+              </div>
+            )}
+
+            {selectedReq.verificationType === 'legacy_upload' && selectedReq.verificationStatus === 'in_review' && (
+              <div className="p-4 bg-blue-50/50 rounded-xl border border-blue-200 space-y-3">
+                <span className="font-extrabold text-sadat-navy block">قرار المطابقة الإدارية اليدوية:</span>
+                {legacyReviewError && (
+                  <div className="p-2.5 bg-rose-50 border border-rose-200 text-rose-800 rounded-lg font-bold">
+                    {legacyReviewError}
+                  </div>
+                )}
+                <textarea
+                  rows={2}
+                  value={legacyReviewComments}
+                  onChange={(e) => setLegacyReviewComments(e.target.value)}
+                  placeholder="ملاحظات المطابقة الأرشيفية (مطلوب في حالة الرفض، واختياري في حالة الاعتماد)..."
+                  className="w-full p-2.5 rounded-xl border border-slate-300 bg-white text-slate-900"
+                />
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={isReviewingLegacy}
+                    onClick={() => handleLegacyReviewDecision('approved')}
+                    className="flex-1 py-2.5 px-4 bg-emerald-700 hover:bg-emerald-800 text-white font-bold rounded-xl flex items-center justify-center gap-1.5 disabled:opacity-50"
+                  >
+                    <CheckCircle2 className="w-4 h-4" />
+                    <span>اعتماد ومطابقة الشهادة</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isReviewingLegacy}
+                    onClick={() => handleLegacyReviewDecision('rejected')}
+                    className="flex-1 py-2.5 px-4 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-xl flex items-center justify-center gap-1.5 disabled:opacity-50"
+                  >
+                    <XCircle className="w-4 h-4" />
+                    <span>رفض (غير مطابقة)</span>
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {selectedReq.adminReview?.decision && (
+              <div className="p-3.5 bg-slate-100 rounded-xl border border-slate-200 space-y-1">
+                <div>
+                  القرار الإداري: <strong>{selectedReq.adminReview.decision === 'approved' ? 'معتمدة ومطابقة' : 'مرفوضة'}</strong>
+                  {selectedReq.adminReview.reviewedByName ? ` — بواسطة ${selectedReq.adminReview.reviewedByName}` : ''}
+                </div>
+                {selectedReq.adminReview.reviewComments && (
+                  <div className="text-slate-700">الملاحظات: {selectedReq.adminReview.reviewComments}</div>
+                )}
               </div>
             )}
 

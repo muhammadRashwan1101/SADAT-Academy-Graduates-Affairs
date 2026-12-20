@@ -1,0 +1,123 @@
+{
+  "common": {
+    "academyName": "Sadat Academy for Management Sciences",
+    "academyShort": "Sadat Academy",
+    "platformSubtitle": "Digital Services Platform for Graduates Affairs",
+    "academicYear": "Academic Year 2026/2027",
+    "loading": "Loading...",
+    "saving": "Saving...",
+    "submitting": "Submitting...",
+    "searching": "Searching...",
+    "submit": "Submit",
+    "save": "Save",
+    "cancel": "Cancel",
+    "close": "Close",
+    "confirm": "Confirm",
+    "delete": "Delete",
+    "edit": "Edit",
+    "view": "View",
+    "download": "Download",
+    "upload": "Upload",
+    "print": "Print",
+    "refresh": "Refresh",
+    "back": "Back",
+    "next": "Next",
+    "search": "Search",
+    "filter": "Filter",
+    "all": "All",
+    "yes": "Yes",
+    "no": "No",
+    "noData": "No data available.",
+    "required": "Required",
+    "optional": "Optional",
+    "currencyEgp": "EGP",
+    "switchLanguage": "Switch Language",
+    "english": "English",
+    "arabic": "العربية",
+    "status": {
+      "approved": "Approved / Valid",
+      "underReview": "Under Review",
+      "actionRequired": "Action Required",
+      "rejected": "Rejected / Revoked",
+      "superseded": "Superseded",
+      "pending": "Pending"
+    }
+  },
+  "navigation": {
+    "verifyCertificate": "Verify Certificate",
+    "careersPortal": "Careers Portal",
+    "portalSelector": "Portal Selector",
+    "logout": "Logout",
+    "student": {
+      "dashboard": "Graduate Dashboard",
+      "profile": "Academic & Personal Profile",
+      "clearance": "Clearance Tracking (4 Depts)",
+      "documents": "Document Upload Center",
+      "ocrScanner": "Academic Document Scanner (OCR)",
+      "requestCertificate": "Request Certificate",
+      "myRequests": "My Requests & Tracking",
+      "issuedCertificates": "My Issued Certificates",
+      "delegation": "Delegation Request",
+      "corrections": "Data Correction Request"
+    },
+    "admin": {
+      "dashboard": "Admin Dashboard",
+      "graduates": "Graduate Records",
+      "requests": "Certificate Requests",
+      "clearance": "Clearance Management",
+      "delegations": "Official Delegations",
+      "corrections": "Data Corrections",
+      "analytics": "Quality & Analytics Reports",
+      "documentReviews": "Incoming Document Reviews",
+      "verifications": "Company & Legacy Verifications",
+      "users": "Users & Permissions"
+    },
+    "company": {
+      "dashboard": "Employer Dashboard",
+      "newRequest": "Verify a Certificate",
+      "history": "Verification History"
+    }
+  },
+  "authentication": {
+    "loginTitle": "Portal Sign In",
+    "usernameLabel": "Email or Student ID",
+    "usernamePlaceholder": "e.g. STD-2024-001 or official email",
+    "passwordLabel": "Password",
+    "signInButton": "Sign In to Portal",
+    "signingIn": "Signing in...",
+    "sessionExpired": "Your session has expired. Please sign in again.",
+    "loginFailed": "Sign in failed. Please check your credentials.",
+    "quickDemoTitle": "Quick Demo Accounts (Click to auto-fill):",
+    "verifyQuestion": "Are you an employer or graduate looking to verify a certificate?",
+    "verifyLink": "Instant Certificate Verification by Serial or QR",
+    "unauthorizedTitle": "Unauthorized Access",
+    "unauthorizedMessage": "You do not have permission to access this page.",
+    "returnHome": "Return to Home"
+  },
+  "departments": {
+    "student_affairs": "Student Affairs & Exams",
+    "finance": "Accounts & Treasury",
+    "library": "Central Library & Research",
+    "military_education": "Military Education Directorate"
+  },
+  "notifications": {
+    "title": "Notifications & Alerts",
+    "markAllRead": "Mark all as read",
+    "empty": "No notifications yet.",
+    "loading": "Loading notifications..."
+  },
+  "payments": {
+    "title": "FawryPay Electronic Payment Gateway",
+    "sandboxNotice": "Official Sandbox Payment Simulation",
+    "referenceNumber": "Payment Reference",
+    "amountDue": "Amount Due",
+    "confirmPayment": "Confirm & Pay Now",
+    "simulateFailure": "Simulate Payment Failure",
+    "processing": "Processing payment..."
+  },
+  "errors": {
+    "generic": "An unexpected error occurred. Please try again.",
+    "network": "Unable to reach the server. Please check your connection.",
+    "notFound": "Requested record was not found."
+  }
+}

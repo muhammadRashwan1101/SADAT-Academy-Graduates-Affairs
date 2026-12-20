@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import api from '../../services/api';
 import { StatusBadge } from '../../components/common/StatusBadge';
+import { useLanguage } from '../../context/LanguageContext';
 import {
   FileEdit,
   Send,
@@ -22,6 +23,7 @@ const CORRECTION_FIELDS = [
 ];
 
 export const CorrectionPage: React.FC = () => {
+  const { t } = useLanguage();
   const [corrections, setCorrections] = useState<any[]>([]);
   const [documents, setDocuments] = useState<any[]>([]);
   const [profile, setProfile] = useState<any>(null);

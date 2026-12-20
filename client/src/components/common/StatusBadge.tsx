@@ -1,4 +1,5 @@
 import React from 'react';
+import { useLanguage } from '../../context/LanguageContext';
 
 interface StatusBadgeProps {
   status: string;
@@ -6,6 +7,7 @@ interface StatusBadgeProps {
 }
 
 export const StatusBadge: React.FC<StatusBadgeProps> = ({ status, size = 'md' }) => {
+  const { language } = useLanguage();
   const getStatusConfig = (s: string) => {
     switch (s.toLowerCase()) {
       case 'approved':
@@ -79,7 +81,7 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({ status, size = 'md' })
       className={`inline-flex items-center gap-1.5 rounded-full font-medium border ${config.bg} ${sizeClasses[size]}`}
     >
       <span className={`w-2 h-2 rounded-full ${config.dot}`} />
-      <span>{config.label}</span>
+      <span>{language === 'en' ? config.labelEn : config.label}</span>
     </span>
   );
 };

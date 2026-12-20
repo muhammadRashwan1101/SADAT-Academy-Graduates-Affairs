@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, useSearchParams, Link } from 'react-router-dom';
 import api from '../../services/api';
-import { Modal } from '../../components/common/Modal';
 import { FawryPayCheckoutModal } from '../../components/common/FawryPayCheckoutModal';
+import { LegacyCertificateUploadForm } from '../../components/verification/LegacyCertificateUploadForm';
+import { StatusBadge } from '../../components/common/StatusBadge';
+import { useLanguage } from '../../context/LanguageContext';
 import {
   GraduationCap,
   ShieldCheck,
@@ -10,23 +12,35 @@ import {
   AlertTriangle,
   XCircle,
   Search,
-  ExternalLink,
-  Award,
   CreditCard,
-  Building,
   Printer,
   RotateCcw,
-  Check,
   QrCode,
   Lock,
-  ArrowRight,
+  FileUp,
+  Clock,
+  Globe,
 } from 'lucide-react';
+import Logo from '../../assets/logo.jpg'
 
 export const PublicVerificationPage: React.FC = () => {
   const { serialNumber: urlSerial } = useParams<{ serialNumber?: string }>();
+  const [searchParams] = useSearchParams();
+  const urlRef = searchParams.get('ref');
+  const { language, direction, toggleLanguage, t } = useLanguage();
+
+  const [mode, setMode] = useState<'serial' | 'legacy_upload' | 'legacy_track'>(
+    urlRef ? 'legacy_track' : 'serial'
+  );
   const [serialInput, setSerialInput] = useState(urlSerial || 'SADAT-2024-ADM-88F4A1');
   const [payerEmail, setPayerEmail] = useState('');
   const [payerPhone, setPayerPhone] = useState('');
+
+  // Legacy states
+  const [legacySubmitted, setLegacySubmitted] = useState<any>(null);
+  const [trackRefInput, setTrackRefInput] = useState(urlRef || '');
+  const [trackedLegacy, setTrackedLegacy] = useState<any>(null);
+  const [isTrackingLegacy, setIsTrackingLegacy] = useState(false);
 
   // Flow State
   // 1: initial search, 2: eligible awaiting payment, 3: verified result, 4: not found
@@ -44,6 +58,23 @@ export const PublicVerificationPage: React.FC = () => {
   // FawryPay Sandbox Modal
   const [showFawryModal, setShowFawryModal] = useState(false);
   const [fawryIntent, setFawryIntent] = useState<any>(null);
+
+  const fetchLegacyStatus = async (ref: string) => {
+    if (!ref.trim()) return;
+    setIsTrackingLegacy(true);
+    setErrorMessage(null);
+    setTrackedLegacy(null);
+    try {
+      const res = await api.get(`/verification/public/legacy-status/${ref.trim().toUpperCase()}`);
+      if (res.data.success) {
+        setTrackedLegacy(res.data.data);
+      }
+    } catch (err: any) {
+      setErrorMessage(err.response?.data?.message || 'تعذر العثور على طلب التحقق بهذا الرقم المرجعي.');
+    } finally {
+      setIsTrackingLegacy(false);
+    }
+  };
 
   const checkEligibility = async (serial: string) => {
     if (!serial.trim()) return;
@@ -71,10 +102,15 @@ export const PublicVerificationPage: React.FC = () => {
 
   useEffect(() => {
     if (urlSerial) {
+      setMode('serial');
       setSerialInput(urlSerial);
       checkEligibility(urlSerial);
+    } else if (urlRef) {
+      setMode('legacy_track');
+      setTrackRefInput(urlRef);
+      fetchLegacyStatus(urlRef);
     }
-  }, [urlSerial]);
+  }, [urlSerial, urlRef]);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -143,31 +179,244 @@ export const PublicVerificationPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col font-arabic" dir="rtl">
+    <div className="min-h-screen bg-slate-50 flex flex-col font-arabic" dir={direction}>
       {/* Top Banner */}
       <header className="bg-sadat-navy text-white shadow-md border-b border-slate-700 print:hidden">
-        <div className="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between">
+        <div className="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between gap-2">
           <Link to="/" className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-sadat-navyDark flex items-center justify-center text-amber-300 ring-2 ring-amber-400/20">
-              <GraduationCap className="w-6 h-6" />
+            <div className="w-12 h-12 rounded-full bg-sadat-navyDark flex items-center justify-center">
+              <img src={Logo} className="rounded-full w-full h-full object-cover-full " />
             </div>
             <div>
-              <h1 className="text-sm font-extrabold text-white">أكاديمية السادات للعلوم الإدارية</h1>
-              <p className="text-[11px] text-slate-300">بوابة التحقق والمصادقة الرسمية على شهادات التخرج</p>
+              <h1 className="text-sm font-extrabold text-white">{t('v_academy', 'أكاديمية السادات للعلوم الإدارية', 'Sadat Academy for Management Sciences')}</h1>
+              <p className="text-[11px] text-slate-300">{t('v_sub', 'بوابة التحقق والمصادقة الرسمية على شهادات التخرج', 'Official Graduation Certificate Verification Portal')}</p>
             </div>
           </Link>
 
-          <Link
-            to="/login"
-            className="text-xs font-bold text-slate-200 hover:text-white bg-white/10 hover:bg-white/20 px-3.5 py-1.5 rounded-xl transition-colors"
-          >
-            تسجيل دخول المنظومة
-          </Link>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={toggleLanguage}
+              className="text-xs font-bold text-slate-200 hover:text-white bg-white/10 hover:bg-white/20 px-3 py-1.5 rounded-xl transition-colors flex items-center gap-1.5"
+              title={t('v_lang', 'تغيير اللغة', 'Switch Language')}
+            >
+              <Globe className="w-3.5 h-3.5" />
+              <span>{language === 'ar' ? 'English' : 'العربية'}</span>
+            </button>
+            <Link
+              to="/login"
+              className="text-xs font-bold text-slate-200 hover:text-white bg-white/10 hover:bg-white/20 px-3.5 py-1.5 rounded-xl transition-colors"
+            >
+              {t('v_login', 'تسجيل دخول المنظومة', 'Portal Login')}
+            </Link>
+          </div>
         </div>
       </header>
 
       {/* Main Container */}
       <main className="flex-1 max-w-3xl mx-auto w-full px-4 py-8 space-y-6">
+        {/* Verification Mode Tabs */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 print:hidden">
+          <button
+            type="button"
+            onClick={() => {
+              setMode('serial');
+              setErrorMessage(null);
+            }}
+            className={`p-3.5 rounded-2xl border-2 text-right transition-all flex items-center gap-2.5 ${
+              mode === 'serial'
+                ? 'border-sadat-navy bg-white shadow-sm'
+                : 'border-slate-200 bg-white/60 hover:bg-white'
+            }`}
+          >
+            <QrCode className={`w-5 h-5 shrink-0 ${mode === 'serial' ? 'text-sadat-navy' : 'text-slate-400'}`} />
+            <div>
+              <div className="font-bold text-xs text-sadat-navy">{t('v_tab1', 'شهادة رقمية (سيريال / QR)', 'Digital Certificate (Serial / QR)')}</div>
+              <div className="text-[10px] text-slate-500">{t('v_tab1_sub', 'تحقق إلكتروني فوري', 'Instant Electronic Verification')}</div>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setMode('legacy_upload');
+              setErrorMessage(null);
+            }}
+            className={`p-3.5 rounded-2xl border-2 text-right transition-all flex items-center gap-2.5 ${
+              mode === 'legacy_upload'
+                ? 'border-sadat-navy bg-white shadow-sm'
+                : 'border-slate-200 bg-white/60 hover:bg-white'
+            }`}
+          >
+            <FileUp className={`w-5 h-5 shrink-0 ${mode === 'legacy_upload' ? 'text-amber-600' : 'text-slate-400'}`} />
+            <div>
+              <div className="font-bold text-xs text-sadat-navy">{t('v_tab2', 'شهادة قديمة (رفع ملف)', 'Legacy Certificate (Upload File)')}</div>
+              <div className="text-[10px] text-slate-500">{t('v_tab2_sub', 'مراجعة الأرشيف والاعتماد اليدوي', 'Archive Review & Manual Approval')}</div>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setMode('legacy_track');
+              setErrorMessage(null);
+            }}
+            className={`p-3.5 rounded-2xl border-2 text-right transition-all flex items-center gap-2.5 ${
+              mode === 'legacy_track'
+                ? 'border-sadat-navy bg-white shadow-sm'
+                : 'border-slate-200 bg-white/60 hover:bg-white'
+            }`}
+          >
+            <Clock className={`w-5 h-5 shrink-0 ${mode === 'legacy_track' ? 'text-blue-600' : 'text-slate-400'}`} />
+            <div>
+              <div className="font-bold text-xs text-sadat-navy">{t('v_tab3', 'متابعة طلب شهادة قديمة', 'Track Legacy Request')}</div>
+              <div className="text-[10px] text-slate-500">{t('v_tab3_sub', 'الاستعلام برقم المرجع LEG', 'Query by LEG Reference')}</div>
+            </div>
+          </button>
+        </div>
+
+        {/* LEGACY UPLOAD MODE */}
+        {mode === 'legacy_upload' && (
+          <div className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm print:hidden">
+            {legacySubmitted ? (
+              <div className="text-center py-6 space-y-4">
+                <div className="w-14 h-14 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto">
+                  <CheckCircle2 className="w-8 h-8" />
+                </div>
+                <h3 className="text-lg font-black text-sadat-navy">
+                  تم استلام طلب التحقق من الشهادة القديمة بنجاح
+                </h3>
+                <p className="text-xs text-slate-600 max-w-md mx-auto leading-relaxed">
+                  يرجى الاحتفاظ برقم المرجع التالي لمتابعة نتيجة المراجعة الإدارية اليدوية:
+                </p>
+                <div className="inline-block px-6 py-3 rounded-xl bg-slate-100 border border-slate-300 font-mono text-lg font-black text-sadat-navy">
+                  {legacySubmitted.referenceNumber}
+                </div>
+                <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTrackRefInput(legacySubmitted.referenceNumber);
+                      setMode('legacy_track');
+                      fetchLegacyStatus(legacySubmitted.referenceNumber);
+                    }}
+                    className="px-5 py-2.5 bg-sadat-navy text-white text-xs font-bold rounded-xl hover:bg-sadat-navyDark"
+                  >
+                    متابعة حالة الطلب الآن
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setLegacySubmitted(null)}
+                    className="px-4 py-2.5 border border-slate-300 text-slate-700 text-xs font-bold rounded-xl hover:bg-slate-50"
+                  >
+                    رفع شهادة قديمة أخرى
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <LegacyCertificateUploadForm
+                mode="public"
+                onSuccess={(data) => setLegacySubmitted(data)}
+              />
+            )}
+          </div>
+        )}
+
+        {/* LEGACY TRACKING MODE */}
+        {mode === 'legacy_track' && (
+          <div className="space-y-4">
+            <div className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-4 print:hidden">
+              <div className="text-center space-y-1">
+                <h2 className="text-lg sm:text-xl font-black text-sadat-navy">
+                  {t('v_leg_track_title', 'متابعة حالة طلب التحقق اليدوي (شهادة قديمة)', 'Track Manual Legacy Certificate Verification')}
+                </h2>
+                <p className="text-xs text-slate-500">
+                  {t('v_leg_track_sub', 'أدخل رقم المرجع الصادر عند رفع الشهادة (مثال: LEG-20261127-XXXX)', 'Enter the reference number issued upon upload (e.g., LEG-20261127-XXXX)')}
+                </p>
+              </div>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  fetchLegacyStatus(trackRefInput);
+                }}
+                className="flex flex-col sm:flex-row gap-2.5"
+              >
+                <input
+                  type="text"
+                  required
+                  value={trackRefInput}
+                  onChange={(e) => setTrackRefInput(e.target.value)}
+                  placeholder="LEG-YYYYMMDD-XXXX"
+                  className="flex-1 p-3 rounded-xl border-2 border-slate-300 focus:border-sadat-navy outline-none font-mono font-bold text-center text-sm text-slate-900"
+                />
+                <button
+                  type="submit"
+                  disabled={isTrackingLegacy}
+                  className="px-6 py-3 bg-sadat-navy hover:bg-sadat-navyDark text-white font-bold rounded-xl text-xs disabled:opacity-50"
+                >
+                  {isTrackingLegacy ? t('v_searching', 'جاري البحث...', 'Searching...') : t('v_query_status', 'استعلام عن الحالة', 'Check Status')}
+                </button>
+              </form>
+            </div>
+
+            {trackedLegacy && (
+              <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-md space-y-4 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+                  <div>
+                    <span className="text-slate-400 block">رقم المرجع:</span>
+                    <strong className="font-mono text-base text-sadat-navy">{trackedLegacy.referenceNumber}</strong>
+                  </div>
+                  <StatusBadge status={trackedLegacy.verificationStatus} size="md" />
+                </div>
+
+                {trackedLegacy.verificationStatus === 'in_review' && (
+                  <div className="p-4 bg-blue-50 border border-blue-200 rounded-xl text-blue-900">
+                    <strong className="block mb-1">الطلب قيد المراجعة والفحص الأرشيفي:</strong>
+                    يقوم موظفو إدارة شؤون الخريجين بمطابقة بيانات وصورة الشهادة المرفوعة مع الدفاتر الرسمية، وسيتم تحديث النتيجة فور الاعتماد.
+                  </div>
+                )}
+
+                {trackedLegacy.verificationStatus === 'rejected' && (
+                  <div className="p-4 bg-rose-50 border border-rose-200 rounded-xl text-rose-900">
+                    <strong className="block mb-1">تم رفض مطابقة الشهادة:</strong>
+                    <p>{trackedLegacy.adminReview?.reviewComments || 'البيانات أو الوثيقة المرفقة غير مطابقة لسجلات الأكاديمية.'}</p>
+                  </div>
+                )}
+
+                {trackedLegacy.verificationStatus === 'verified' && trackedLegacy.resultSnapshot && (
+                  <div className="space-y-3">
+                    <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-900">
+                      <strong className="block text-sm mb-1">تمت مطابقة واعتماد الشهادة القديمة رسمياً من الإدارة</strong>
+                      <p>{trackedLegacy.adminReview?.reviewComments || trackedLegacy.resultSnapshot.notes}</p>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200">
+                      <div>اسم الخريج: <strong className="block text-slate-900">{trackedLegacy.resultSnapshot.studentNameAr}</strong></div>
+                      <div>الكلية: <strong className="block text-slate-900">{trackedLegacy.resultSnapshot.facultyAr}</strong></div>
+                      <div>التخصص: <strong className="block text-slate-900">{trackedLegacy.resultSnapshot.specializationAr}</strong></div>
+                      <div>التقدير العام: <strong className="block text-emerald-800">{trackedLegacy.resultSnapshot.gradeEquivalentAr}</strong></div>
+                      <div>سنة التخرج: <strong className="block text-slate-900">{trackedLegacy.resultSnapshot.graduationYear}</strong></div>
+                      <div>جهة الاعتماد: <strong className="block text-slate-900">{trackedLegacy.resultSnapshot.issuingAuthority}</strong></div>
+                    </div>
+                    <div className="flex justify-end print:hidden">
+                      <button
+                        type="button"
+                        onClick={handlePrint}
+                        className="px-4 py-2 bg-sadat-navy text-white font-bold rounded-xl flex items-center gap-1.5"
+                      >
+                        <Printer className="w-4 h-4" />
+                        <span>طباعة بيان الاعتماد</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* DIGITAL SERIAL MODE */}
+        {mode === 'serial' && (
+        <>
         {/* Step 1: Search Form Card */}
         <div className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-4 print:hidden">
           <div className="text-center space-y-1">
@@ -175,10 +424,10 @@ export const PublicVerificationPage: React.FC = () => {
               <ShieldCheck className="w-7 h-7" />
             </div>
             <h2 className="text-xl sm:text-2xl font-black text-sadat-navy tracking-tight">
-              الاستعلام والتحقق من صحة شهادة التخرج
+              {t('v_serial_title', 'الاستعلام والتحقق من صحة شهادة التخرج', 'Verify Graduation Certificate Authenticity')}
             </h2>
             <p className="text-xs text-slate-500 max-w-md mx-auto">
-              أدخل الرقم التسلسلي المطبوع أسفل الشهادة أو الممسوح عبر رمز QR Code للاستعلام المعتمد
+              {t('v_serial_sub', 'أدخل الرقم التسلسلي المطبوع أسفل الشهادة أو الممسوح عبر رمز QR Code للاستعلام المعتمد', 'Enter the serial number printed on the certificate or scanned via QR code')}
             </p>
           </div>
 
@@ -201,11 +450,11 @@ export const PublicVerificationPage: React.FC = () => {
               className="w-full py-3.5 bg-sadat-navy hover:bg-sadat-navyDark text-white font-bold rounded-xl transition-all shadow-md flex items-center justify-center gap-2 text-sm disabled:opacity-50"
             >
               {isChecking ? (
-                <span>جاري فحص السجلات المركزية للأكاديمية...</span>
+                <span>{t('v_checking', 'جاري فحص السجلات المركزية للأكاديمية...', 'Checking central Academy records...')}</span>
               ) : (
                 <>
                   <ShieldCheck className="w-4 h-4 text-emerald-400" />
-                  <span>فحص وجود الشهادة وصلاحيتها</span>
+                  <span>{t('v_check_btn', 'فحص وجود الشهادة وصلاحيتها', 'Verify Certificate Validity')}</span>
                 </>
               )}
             </button>
@@ -451,6 +700,8 @@ export const PublicVerificationPage: React.FC = () => {
             </button>
           </div>
         )}
+        </>
+        )}
       </main>
 
       {/* ── FawryPay Checkout Gateway Modal ── */}
@@ -468,7 +719,7 @@ export const PublicVerificationPage: React.FC = () => {
 
       {/* Footer */}
       <footer className="bg-white border-t border-slate-200 py-4 text-center text-xs text-slate-500 print:hidden">
-        أكاديمية السادات للعلوم الإدارية — جمهورية مصر العربية © 2026
+        {t('v_footer', 'أكاديمية السادات للعلوم الإدارية — جمهورية مصر العربية © 2026', 'Sadat Academy for Management Sciences — Arab Republic of Egypt © 2026')}
       </footer>
     </div>
   );

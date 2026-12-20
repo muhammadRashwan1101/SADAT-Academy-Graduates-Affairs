@@ -7,6 +7,7 @@ import {
 import { authenticate, requireRoles } from '../../middleware/auth';
 import { validate } from '../../middleware/validate';
 import { verificationLimiter } from '../../middleware/rateLimiter';
+import { documentUpload } from '../../middleware/upload';
 
 const router = Router();
 const controller = new VerificationController();
@@ -22,6 +23,17 @@ router.post('/public/confirm-payment', verificationLimiter, (req, res, next) =>
   controller.confirmPublicPaymentAndVerify(req, res, next)
 );
 
+// Public legacy (old paper) certificate verification via file upload & manual admin review
+router.post(
+  '/public/legacy-request',
+  verificationLimiter,
+  documentUpload.single('certificateFile'),
+  (req, res, next) => controller.submitPublicLegacyRequest(req, res, next)
+);
+router.get('/public/legacy-status/:referenceNumber', verificationLimiter, (req, res, next) =>
+  controller.getPublicLegacyStatus(req, res, next)
+);
+
 // Backward-compatible direct lookup route for authorized/internal callers & QR scanners
 router.get('/public/:serialNumber', verificationLimiter, (req, res, next) =>
   controller.publicVerify(req, res, next)
@@ -34,6 +46,13 @@ router.post(
   requireRoles('company'),
   validate(companyVerificationSchema),
   (req, res, next) => controller.submitCompanyRequest(req, res, next)
+);
+router.post(
+  '/company/legacy-request',
+  authenticate,
+  requireRoles('company'),
+  documentUpload.single('certificateFile'),
+  (req, res, next) => controller.submitCompanyLegacyRequest(req, res, next)
 );
 router.post(
   '/company/:requestId/confirm-payment',
@@ -60,6 +79,12 @@ router.get('/company/contract-status', authenticate, requireRoles('company'), (r
 // ── Admin endpoints ──────────────────────────────────────────────────────────
 router.get('/admin/list', authenticate, requireRoles('admin', 'department_reviewer'), (req, res, next) =>
   controller.listForAdmin(req, res, next)
+);
+router.patch(
+  '/admin/:requestId/review',
+  authenticate,
+  requireRoles('admin', 'department_reviewer'),
+  (req, res, next) => controller.reviewLegacyRequestByAdmin(req, res, next)
 );
 router.get('/admin/contracts', authenticate, requireRoles('admin'), (req, res, next) =>
   controller.listContractsForAdmin(req, res, next)

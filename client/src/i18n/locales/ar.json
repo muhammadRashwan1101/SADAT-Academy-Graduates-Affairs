@@ -1,0 +1,123 @@
+{
+  "common": {
+    "academyName": "أكاديمية السادات للعلوم الإدارية",
+    "academyShort": "أكاديمية السادات",
+    "platformSubtitle": "منظومة الخدمات الرقمية لإدارة شؤون الخريجين",
+    "academicYear": "العام الجامعي ٢٠٢٧/٢٠٢٦",
+    "loading": "جاري التحميل...",
+    "saving": "جاري الحفظ...",
+    "submitting": "جاري الإرسال...",
+    "searching": "جاري البحث...",
+    "submit": "إرسال",
+    "save": "حفظ",
+    "cancel": "إلغاء",
+    "close": "إغلاق",
+    "confirm": "تأكيد",
+    "delete": "حذف",
+    "edit": "تعديل",
+    "view": "عرض",
+    "download": "تحميل",
+    "upload": "رفع",
+    "print": "طباعة",
+    "refresh": "تحديث",
+    "back": "رجوع",
+    "next": "التالي",
+    "search": "بحث",
+    "filter": "تصفية",
+    "all": "الكل",
+    "yes": "نعم",
+    "no": "لا",
+    "noData": "لا توجد بيانات متاحة.",
+    "required": "مطلوب",
+    "optional": "اختياري",
+    "currencyEgp": "ج.م",
+    "switchLanguage": "تغيير اللغة",
+    "english": "English",
+    "arabic": "العربية",
+    "status": {
+      "approved": "معتمد / ناجز",
+      "underReview": "قيد المراجعة الإدارية",
+      "actionRequired": "مطلوب إجراء / سداد",
+      "rejected": "مرفوض / ملغى",
+      "superseded": "مستبدل بنسخة أحدث",
+      "pending": "قيد الانتظار"
+    }
+  },
+  "navigation": {
+    "verifyCertificate": "التحقق من شهادة",
+    "careersPortal": "بوابة التطوير الوظيفي",
+    "portalSelector": "اختيار البوابة",
+    "logout": "تسجيل الخروج",
+    "student": {
+      "dashboard": "لوحة الخريج",
+      "profile": "الملف الأكاديمي والشخصي",
+      "clearance": "متابعة إخلاء الطرف (4 جهات)",
+      "documents": "مركز رفع المستندات",
+      "ocrScanner": "ماسح الوثائق الأكاديمية (OCR)",
+      "requestCertificate": "طلب استخراج شهادة",
+      "myRequests": "طلباتي ومتابعتها",
+      "issuedCertificates": "شهاداتي الرسمية الصادرة",
+      "delegation": "طلب توكيل استلام",
+      "corrections": "طلب تصحيح بيانات أكاديمية"
+    },
+    "admin": {
+      "dashboard": "لوحة التحكم الرئيسية",
+      "graduates": "سجلات وقوائم الخريجين",
+      "requests": "طلبات استخراج الشهادات",
+      "clearance": "متابعة إخلاء الطرف",
+      "delegations": "التوكيلات الرسمية",
+      "corrections": "مذكرات تصحيح البيانات",
+      "analytics": "تقارير الجودة ومجلس الأكاديمية",
+      "documentReviews": "مراجعة المستندات الواردة",
+      "verifications": "استعلامات وتدقيق الشركات",
+      "users": "إدارة المستخدمين والصلاحيات"
+    },
+    "company": {
+      "dashboard": "لوحة جهة العمل",
+      "newRequest": "التحقق من صحة شهادة",
+      "history": "سجل التحقق والإيصالات"
+    }
+  },
+  "authentication": {
+    "loginTitle": "تسجيل الدخول إلى البوابة",
+    "usernameLabel": "البريد الإلكتروني أو الرقم الأكاديمي (Student ID)",
+    "usernamePlaceholder": "مثال: STD-2024-001 أو البريد الرسمي",
+    "passwordLabel": "كلمة المرور الرسمية",
+    "signInButton": "تسجيل الدخول إلى البوابة",
+    "signingIn": "جاري تسجيل الدخول...",
+    "sessionExpired": "انتهت صلاحية جلسة العمل. يرجى تسجيل الدخول مرة أخرى.",
+    "loginFailed": "فشل تسجيل الدخول. يرجى التأكد من صحة البيانات.",
+    "quickDemoTitle": "حسابات تجريبية سريعة (انقر للملء الفوري):",
+    "verifyQuestion": "هل أنت جهة عمل أو طالب ترغب في التحقق الفوري من صحة شهادة؟",
+    "verifyLink": "الاستعلام السريع والتحقق من الشهادات برقم السيريال أو QR",
+    "unauthorizedTitle": "غير مصرح بالوصول",
+    "unauthorizedMessage": "ليست لديك صلاحية للوصول إلى هذه الصفحة.",
+    "returnHome": "العودة إلى الرئيسية"
+  },
+  "departments": {
+    "student_affairs": "شؤون الطلاب والامتحانات",
+    "finance": "الحسابات والخزينة",
+    "library": "المكتبة المركزية والأبحاث",
+    "military_education": "إدارة التربية العسكرية"
+  },
+  "notifications": {
+    "title": "الإشعارات والتنبيهات",
+    "markAllRead": "تحديد الكل كمقروء",
+    "empty": "لا توجد إشعارات حالياً.",
+    "loading": "جاري التحميل..."
+  },
+  "payments": {
+    "title": "بوابة الدفع الإلكتروني المعتمدة (FawryPay)",
+    "sandboxNotice": "محاكاة بوابة السداد الإلكتروني الرسمية",
+    "referenceNumber": "رقم مرجع السداد",
+    "amountDue": "المبلغ المستحق",
+    "confirmPayment": "تأكيد وسداد الرسوم الآن",
+    "simulateFailure": "محاكاة فشل السداد",
+    "processing": "جاري معالجة السداد..."
+  },
+  "errors": {
+    "generic": "حدث خطأ غير متوقع. يرجى المحاولة مرة أخرى.",
+    "network": "تعذر الاتصال بالخادم. يرجى التحقق من الشبكة.",
+    "notFound": "السجل المطلوب غير موجود."
+  }
+}

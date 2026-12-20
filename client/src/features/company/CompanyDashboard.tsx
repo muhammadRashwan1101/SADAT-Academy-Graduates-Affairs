@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
+import { useLanguage } from '../../context/LanguageContext';
 import { StatCard } from '../../components/common/StatCard';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { Modal } from '../../components/common/Modal';
@@ -22,6 +23,7 @@ import {
 
 export const CompanyDashboard: React.FC = () => {
   const { user, profile } = useAuth();
+  const { t, direction } = useLanguage();
   const [history, setHistory] = useState<any[]>([]);
   const [contractInfo, setContractInfo] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -87,7 +89,7 @@ export const CompanyDashboard: React.FC = () => {
   };
 
   if (isLoading) {
-    return <SadatLoader message="جاري تحميل لوحة جهة العمل..." />;
+    return <SadatLoader message={t('cmp_loading', 'جاري تحميل لوحة جهة العمل...', 'Loading employer dashboard...')} />;
   }
 
   const verifiedCount = history.filter((h) => h.verificationStatus === 'verified').length;
@@ -100,23 +102,23 @@ export const CompanyDashboard: React.FC = () => {
   const usedPct = totalAllowance > 0 ? Math.round((usedAllowance / totalAllowance) * 100) : 0;
 
   return (
-    <div className="space-y-6" dir="rtl">
+    <div className="space-y-6" dir={direction}>
       {/* Welcome Banner */}
       <div className="rounded-2xl bg-gradient-to-r from-sadat-navy via-slate-900 to-sadat-blue text-white p-6 sm:p-8 shadow-md">
         <div className="space-y-2">
           <div className="flex items-center gap-2">
             <span className="text-xs bg-emerald-500/20 text-emerald-300 font-bold px-3 py-1 rounded-full border border-emerald-500/30">
-              بوابة التحقق المؤسسي المعتمد للشركات
+              {t('cmp_badge', 'بوابة التحقق المؤسسي المعتمد للشركات', 'Authorized Corporate Verification Portal')}
             </span>
             <span className="text-xs text-slate-300 font-mono">
-              سجل تجاري: {profile?.registrationNumber || 'معتمد'}
+              {t('cmp_reg', 'سجل تجاري:', 'Reg. No:')} {profile?.registrationNumber || t('cmp_ver', 'معتمد', 'Verified')}
             </span>
           </div>
           <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-            مرحباً بك، {profile?.companyName || user?.name}
+            {t('cmp_welcome', 'مرحباً بك،', 'Welcome,')} {profile?.companyName || user?.name}
           </h2>
           <p className="text-sm text-slate-300 max-w-2xl leading-relaxed">
-            التحقق الرقمي الفوري والمباشر من صحة شهادات وبيانات خريجي أكاديمية السادات للعلوم الإدارية
+            {t('cmp_sub', 'التحقق الرقمي الفوري والمباشر من صحة شهادات وبيانات خريجي أكاديمية السادات للعلوم الإدارية', 'Instant digital verification of Sadat Academy graduate certificates and credentials')}
           </p>
         </div>
       </div>

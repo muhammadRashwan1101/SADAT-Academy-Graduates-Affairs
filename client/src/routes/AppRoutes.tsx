@@ -20,6 +20,7 @@ import { MyRequestsPage } from '../features/student/MyRequestsPage';
 import { IssuedCertificatesPage } from '../features/student/IssuedCertificatesPage';
 import { DelegationPage } from '../features/student/DelegationPage';
 import { CorrectionPage } from '../features/student/CorrectionPage';
+import { OcrScannerPage } from '../features/student/OcrScannerPage';
 
 // Admin
 import { AdminDashboard } from '../features/admin/AdminDashboard';
@@ -73,6 +74,7 @@ export const AppRoutes: React.FC = () => {
           <Route path="/student/certificates" element={<IssuedCertificatesPage />} />
           <Route path="/student/delegation" element={<DelegationPage />} />
           <Route path="/student/corrections" element={<CorrectionPage />} />
+          <Route path="/student/ocr-scanner" element={<OcrScannerPage />} />
         </Route>
       </Route>
 

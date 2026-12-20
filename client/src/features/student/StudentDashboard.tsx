@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
+import { useLanguage } from '../../context/LanguageContext';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { StatCard } from '../../components/common/StatCard';
 import { SadatLoader } from '../../components/common/SadatLoader';
@@ -20,6 +21,7 @@ import {
 
 export const StudentDashboard: React.FC = () => {
   const { user } = useAuth();
+  const { t, language } = useLanguage();
   const [profileData, setProfileData] = useState<any>(null);
   const [clearanceData, setClearanceData] = useState<any>(null);
   const [certificates, setCertificates] = useState<any[]>([]);
@@ -60,7 +62,7 @@ export const StudentDashboard: React.FC = () => {
   }, []);
 
   if (isLoading) {
-    return <SadatLoader message="جاري تحميل ملف الخريج وخدمات الأكاديمية..." />;
+    return <SadatLoader message={t('stu_loading', 'جاري تحميل ملف الخريج وخدمات الأكاديمية...', 'Loading graduate profile and Academy services...')} />;
   }
 
   const isClearanceComplete = clearanceData?.overallStatus === 'completed';
@@ -72,14 +74,14 @@ export const StudentDashboard: React.FC = () => {
         <div className="relative z-10 space-y-2">
           <div className="flex items-center gap-2">
             <span className="text-xs bg-amber-400/20 text-amber-300 font-bold px-3 py-1 rounded-full border border-amber-400/30">
-              أكاديمية السادات للعلوم الإدارية
+              {t('stu_acad', 'أكاديمية السادات للعلوم الإدارية', 'Sadat Academy for Management Sciences')}
             </span>
             <span className="text-xs text-slate-300">
-              الرقم الأكاديمي: <span className="font-mono text-white font-bold">{profileData?.studentId}</span>
+              {t('stu_id', 'الرقم الأكاديمي:', 'Student ID:')} <span className="font-mono text-white font-bold">{profileData?.studentId}</span>
             </span>
           </div>
           <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-            مرحباً بك، {profileData?.personalInformation?.fullNameAr || user?.name}
+            {t('stu_welcome', 'مرحباً بك،', 'Welcome,')} {language === 'en' ? (profileData?.personalInformation?.fullNameEn || profileData?.personalInformation?.fullNameAr || user?.name) : (profileData?.personalInformation?.fullNameAr || user?.name)}
           </h2>
           <p className="text-sm text-slate-200 max-w-2xl leading-relaxed">
             {profileData?.academicInformation?.faculty} — قسم {profileData?.academicInformation?.department} ({profileData?.academicInformation?.graduationRound} {profileData?.academicInformation?.graduationYear})
@@ -90,30 +92,30 @@ export const StudentDashboard: React.FC = () => {
       {/* Metrics Row */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard
-          title="حالة إخلاء الطرف"
-          value={isClearanceComplete ? 'مكتمل بالكامل' : 'قيد المتابعة'}
-          subtitle={isClearanceComplete ? 'مؤهل لطلب الشهادات' : 'يرجى استيفاء الأقسام'}
+          title={t('stu_clr_status', 'حالة إخلاء الطرف', 'Clearance Status')}
+          value={isClearanceComplete ? t('stu_clr_done', 'مكتمل بالكامل', 'Fully Completed') : t('stu_clr_prog', 'قيد المتابعة', 'In Progress')}
+          subtitle={isClearanceComplete ? t('stu_clr_elig', 'مؤهل لطلب الشهادات', 'Eligible for Certificates') : t('stu_clr_pend', 'يرجى استيفاء الأقسام', 'Pending Departments')}
           icon={FileCheck2}
           variant={isClearanceComplete ? 'success' : 'warning'}
         />
         <StatCard
-          title="الشهادات الرسمية الصادرة"
+          title={t('stu_certs', 'الشهادات الرسمية الصادرة', 'Issued Certificates')}
           value={certificates.length}
-          subtitle="معتمدة ومزودة برمز QR"
+          subtitle={t('stu_certs_sub', 'معتمدة ومزودة برمز QR', 'Signed with QR Code')}
           icon={Award}
           variant="primary"
         />
         <StatCard
-          title="الطلبات قيد المراجعة"
+          title={t('stu_reqs', 'الطلبات قيد المراجعة', 'Pending Requests')}
           value={requests.filter((r) => r.requestStatus === 'submitted' || r.requestStatus === 'under_review').length}
-          subtitle="لدى إدارة شؤون الخريجين"
+          subtitle={t('stu_reqs_sub', 'لدى إدارة شؤون الخريجين', 'At Graduates Affairs')}
           icon={Clock}
           variant="slate"
         />
         <StatCard
-          title="المعدل التراكمي / التقدير"
-          value={profileData?.academicInformation?.cumulativeGpa ? `${profileData.academicInformation.cumulativeGpa} GPA` : 'معتمد'}
-          subtitle={profileData?.academicInformation?.gradeEquivalent?.split('(')[0] || 'ممتاز'}
+          title={t('stu_gpa', 'المعدل التراكمي / التقدير', 'Cumulative GPA / Grade')}
+          value={profileData?.academicInformation?.cumulativeGpa ? `${profileData.academicInformation.cumulativeGpa} GPA` : t('stu_verified', 'معتمد', 'Verified')}
+          subtitle={profileData?.academicInformation?.gradeEquivalent?.split('(')[0] || t('stu_exc', 'ممتاز', 'Excellent')}
           icon={GraduationCap}
           variant="primary"
         />

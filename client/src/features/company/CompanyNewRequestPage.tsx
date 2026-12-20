@@ -4,6 +4,7 @@ import api from '../../services/api';
 import { Modal } from '../../components/common/Modal';
 import { FawryPayCheckoutModal } from '../../components/common/FawryPayCheckoutModal';
 import { StatusBadge } from '../../components/common/StatusBadge';
+import { LegacyCertificateUploadForm } from '../../components/verification/LegacyCertificateUploadForm';
 import {
   ShieldCheck,
   CreditCard,
@@ -15,10 +16,14 @@ import {
   GraduationCap,
   Award,
   Zap,
+  FileUp,
 } from 'lucide-react';
 
 export const CompanyNewRequestPage: React.FC = () => {
   const navigate = useNavigate();
+
+  const [verificationMode, setVerificationMode] = useState<'digital' | 'legacy'>('digital');
+  const [legacySubmittedRef, setLegacySubmittedRef] = useState<string | null>(null);
 
   const [serialNumber, setSerialNumber] = useState('SADAT-2024-ADM-88F4A1');
   const [candidateName, setCandidateName] = useState('أحمد محمود إبراهيم السيد');
@@ -114,16 +119,109 @@ export const CompanyNewRequestPage: React.FC = () => {
   return (
     <div className="space-y-6 max-w-3xl mx-auto" dir="rtl">
       {/* Header */}
-      <div className="pb-4 border-b border-slate-200">
-        <h2 className="text-2xl font-black text-sadat-navy tracking-tight">
-          التحقق الرقمي من صحة شهادة تخرج
-        </h2>
-        <p className="text-xs sm:text-sm text-slate-500 mt-1">
-          إجراء تدقيق ومصادقة إلكترونية رسمية معتمدة من قاعدة بيانات أكاديمية السادات
-        </p>
+      <div className="pb-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 className="text-2xl font-black text-sadat-navy tracking-tight">
+            التحقق من صحة شهادة تخرج
+          </h2>
+          <p className="text-xs sm:text-sm text-slate-500 mt-1">
+            اختر التحقق الرقمي الفوري للشهادات الحديثة أو رفع شهادة ورقية قديمة للمراجعة اليدوية بالإدارة
+          </p>
+        </div>
+      </div>
+
+      {/* Verification Mode Switcher */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <button
+          type="button"
+          onClick={() => {
+            setVerificationMode('digital');
+            setLegacySubmittedRef(null);
+          }}
+          className={`p-4 rounded-2xl border-2 text-right transition-all flex items-start gap-3 ${
+            verificationMode === 'digital'
+              ? 'border-sadat-navy bg-white shadow-sm'
+              : 'border-slate-200 bg-slate-50/70 hover:bg-white'
+          }`}
+        >
+          <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+            verificationMode === 'digital' ? 'bg-sadat-navy text-white' : 'bg-slate-200 text-slate-600'
+          }`}>
+            <QrCode className="w-5 h-5" />
+          </div>
+          <div>
+            <div className="font-extrabold text-sm text-sadat-navy">شهادة رقمية حديثة (بالسيريال)</div>
+            <p className="text-[11px] text-slate-500 mt-0.5">
+              تحقق آلي فوري باستخدام الرقم التسلسلي أو رمز QR
+            </p>
+          </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setVerificationMode('legacy')}
+          className={`p-4 rounded-2xl border-2 text-right transition-all flex items-start gap-3 ${
+            verificationMode === 'legacy'
+              ? 'border-sadat-navy bg-white shadow-sm'
+              : 'border-slate-200 bg-slate-50/70 hover:bg-white'
+          }`}
+        >
+          <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+            verificationMode === 'legacy' ? 'bg-amber-600 text-white' : 'bg-slate-200 text-slate-600'
+          }`}>
+            <FileUp className="w-5 h-5" />
+          </div>
+          <div>
+            <div className="font-extrabold text-sm text-sadat-navy">شهادة ورقية قديمة (رفع ملف)</div>
+            <p className="text-[11px] text-slate-500 mt-0.5">
+              إرفاق صورة الشهادة وبيانات الخريج للمطابقة والاعتماد الإداري اليدوي
+            </p>
+          </div>
+        </button>
       </div>
 
       {/* Main Request Form */}
+      {verificationMode === 'legacy' ? (
+        <div className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm">
+          {legacySubmittedRef ? (
+            <div className="text-center py-6 space-y-4">
+              <div className="w-14 h-14 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto">
+                <CheckCircle2 className="w-8 h-8" />
+              </div>
+              <h3 className="text-lg font-black text-sadat-navy">
+                تم رفع الشهادة القديمة وإحالتها للمراجعة الإدارية
+              </h3>
+              <p className="text-xs text-slate-600 max-w-md mx-auto leading-relaxed">
+                رقم المرجع الخاص بالطلب: <strong className="font-mono text-sadat-navy text-sm">{legacySubmittedRef}</strong>.
+                سيقوم فريق الأرشيف بشؤون الخريجين بمراجعة الوثيقة وإشعاركم بالنتيجة فور الاعتماد.
+              </p>
+              <div className="flex items-center justify-center gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={() => navigate('/company/history')}
+                  className="px-5 py-2.5 bg-sadat-navy text-white text-xs font-bold rounded-xl hover:bg-sadat-navyDark"
+                >
+                  متابعة حالة الطلب في السجل
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLegacySubmittedRef(null)}
+                  className="px-4 py-2.5 border border-slate-300 text-slate-700 text-xs font-bold rounded-xl hover:bg-slate-50"
+                >
+                  رفع شهادة أخرى
+                </button>
+              </div>
+            </div>
+          ) : (
+            <LegacyCertificateUploadForm
+              mode="company"
+              onSuccess={(data) =>
+                setLegacySubmittedRef(data?.verificationRequest?.referenceNumber || 'LEG-SUBMITTED')
+              }
+            />
+          )}
+        </div>
+      ) : (
       <div className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-6">
         {/* Contract Allowance Active Banner */}
         {hasActiveContract ? (
@@ -252,6 +350,7 @@ export const CompanyNewRequestPage: React.FC = () => {
           </button>
         </form>
       </div>
+      )}
 
       {/* FawryPay Checkout Gateway Modal (for non-contract requests) */}
       {paymentModalData && (

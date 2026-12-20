@@ -12,6 +12,21 @@
   }
 }
 
+@layer utilities {
+  .text-\[10px\] {
+    font-size: 0.78rem;
+    line-height: 1.15rem;
+  }
+  .text-\[11px\] {
+    font-size: 0.84rem;
+    line-height: 1.2rem;
+  }
+  .text-xs {
+    font-size: 0.86rem;
+    line-height: 1.25rem;
+  }
+}
+
 /* Custom smooth scrollbar */
 ::-webkit-scrollbar {
   width: 6px;

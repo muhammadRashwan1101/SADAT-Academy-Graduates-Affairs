@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../../services/api';
 import { StatusBadge } from '../../components/common/StatusBadge';
+import { useLanguage } from '../../context/LanguageContext';
 import { Modal } from '../../components/common/Modal';
 import { SadatLoader } from '../../components/common/SadatLoader';
 import {
@@ -19,6 +20,7 @@ import {
 } from 'lucide-react';
 
 export const ClearanceTracking: React.FC = () => {
+  const { t } = useLanguage();
   const [clearance, setClearance] = useState<any>(null);
   const [graduate, setGraduate] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -59,7 +61,7 @@ export const ClearanceTracking: React.FC = () => {
   };
 
   if (isLoading) {
-    return <SadatLoader message="جاري فحص مصفوفة إخلاء الطرف..." />;
+    return <SadatLoader message={t('clr_loading', 'جاري فحص مصفوفة إخلاء الطرف...', 'Loading clearance matrix...')} />;
   }
 
   const isCompleted = clearance?.overallStatus === 'completed';
@@ -71,10 +73,10 @@ export const ClearanceTracking: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-slate-200 gap-4">
         <div>
           <h2 className="text-2xl font-black text-sadat-navy tracking-tight">
-            مصفوفة متابعة إخلاء الطرف الإلزامي
+            {t('clr_title', 'مصفوفة متابعة إخلاء الطرف الإلزامي', 'Mandatory Clearance Tracking Matrix')}
           </h2>
           <p className="text-xs sm:text-sm text-slate-500 mt-1">
-            متابعة حية لاعتمادات الأقسام الأربعة الإلزامية لاستحقاق شهادة التخرج الرسمية
+            {t('clr_sub', 'متابعة حية لاعتمادات الأقسام الأربعة الإلزامية لاستحقاق شهادة التخرج الرسمية', 'Live tracking of the 4 mandatory department approvals required for graduation certificate eligibility')}
           </p>
         </div>
 
@@ -87,20 +89,20 @@ export const ClearanceTracking: React.FC = () => {
       <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
           <div className="space-y-1">
-            <span className="text-xs font-bold text-slate-500">حالة إنجاز مراحل إخلاء الطرف</span>
+            <span className="text-xs font-bold text-slate-500">{t('clr_prog_lbl', 'حالة إنجاز مراحل إخلاء الطرف', 'Clearance Completion Progress')}</span>
             <div className="text-xl font-bold text-slate-800">
-              تم اعتماد {approvedCount} من أصل 4 جهات إلزامية
+              {t('clr_prog_cnt', `تم اعتماد ${approvedCount} من أصل 4 جهات إلزامية`, `${approvedCount} of 4 mandatory departments approved`)}
             </div>
           </div>
           {isCompleted ? (
             <div className="inline-flex items-center gap-2 px-4 py-2 bg-green-50 text-green-800 rounded-xl border border-green-200 font-bold text-xs">
               <CheckCircle2 className="w-4 h-4 text-green-600" />
-              <span>تهانينا! اكتمل إخلاء الطرف بالكامل، وأنت الآن مؤهل لطلب الشهادة.</span>
+              <span>{t('clr_done_msg', 'تهانينا! اكتمل إخلاء الطرف بالكامل، وأنت الآن مؤهل لطلب الشهادة.', 'Congratulations! Clearance is complete and you are eligible to request certificates.')}</span>
             </div>
           ) : (
             <div className="inline-flex items-center gap-2 px-4 py-2 bg-amber-50 text-amber-800 rounded-xl border border-amber-200 font-bold text-xs">
               <AlertCircle className="w-4 h-4 text-amber-600" />
-              <span>يتبقى {4 - approvedCount} جهات لاستكمال إخلاء الطرف وإتاحة إصدار الشهادات.</span>
+              <span>{t('clr_rem_msg', `يتبقى ${4 - approvedCount} جهات لاستكمال إخلاء الطرف وإتاحة إصدار الشهادات.`, `${4 - approvedCount} department(s) remaining to complete clearance.`)}</span>
             </div>
           )}
         </div>

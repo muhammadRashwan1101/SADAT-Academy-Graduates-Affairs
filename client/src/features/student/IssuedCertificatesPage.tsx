@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import api from '../../services/api';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { SadatLoader } from '../../components/common/SadatLoader';
+import { useLanguage } from '../../context/LanguageContext';
 import {
   Award,
   Download,
@@ -14,6 +15,7 @@ import {
 } from 'lucide-react';
 
 export const IssuedCertificatesPage: React.FC = () => {
+  const { t, language } = useLanguage();
   const [certificates, setCertificates] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -41,10 +43,10 @@ export const IssuedCertificatesPage: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-slate-200 gap-4">
         <div>
           <h2 className="text-2xl font-black text-sadat-navy tracking-tight">
-            الشهادات الرسمية المعتمدة الصادرة
+            {t('icert_title', 'الشهادات الرسمية المعتمدة الصادرة', 'Official Issued Certificates')}
           </h2>
           <p className="text-xs sm:text-sm text-slate-500 mt-1">
-            مستودع الشهادات الرقمية الصادرة رسمياً والمزودة برمز التحقق QR والأختام المؤسسية
+            {t('icert_sub', 'مستودع الشهادات الرقمية الصادرة رسمياً والمزودة برمز التحقق QR والأختام المؤسسية', 'Repository of officially issued digital certificates with QR verification and institutional seals')}
           </p>
         </div>
 
@@ -53,18 +55,18 @@ export const IssuedCertificatesPage: React.FC = () => {
           className="inline-flex items-center gap-2 px-4 py-2 bg-sadat-navy text-white text-xs font-bold rounded-xl hover:bg-sadat-navyDark transition-colors shadow-sm"
         >
           <FileText className="w-4 h-4" />
-          <span>طلب شهادة جديدة</span>
+          <span>{t('icert_req_btn', 'طلب شهادة جديدة', 'Request New Certificate')}</span>
         </Link>
       </div>
 
       {isLoading ? (
-        <SadatLoader message="جاري فحص الشهادات الصادرة..." />
+        <SadatLoader message={t('icert_loading', 'جاري فحص الشهادات الصادرة...', 'Loading issued certificates...')} />
       ) : certificates.length === 0 ? (
         <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center text-slate-400">
           <Award className="w-16 h-16 mx-auto mb-3 opacity-30 text-sadat-blue" />
-          <h3 className="text-base font-bold text-slate-700">لا توجد شهادات رسمية صادرة بعد</h3>
+          <h3 className="text-base font-bold text-slate-700">{t('icert_empty', 'لا توجد شهادات رسمية صادرة بعد', 'No issued certificates yet')}</h3>
           <p className="text-xs text-slate-400 mt-1 max-w-sm mx-auto">
-            بمجرد اعتماد طلب الشهادة من قبل إدارة شؤون الخريجين، سيتم توليد الشهادة وإصدارها هنا مع ملف PDF ورمز QR فوري.
+            {t('icert_empty_sub', 'بمجرد اعتماد طلب الشهادة من قبل إدارة شؤون الخريجين، سيتم توليد الشهادة وإصدارها هنا مع ملف PDF ورمز QR فوري.', 'Once your certificate request is approved, your PDF certificate and QR code will appear here.')}
           </p>
         </div>
       ) : (
@@ -79,10 +81,10 @@ export const IssuedCertificatesPage: React.FC = () => {
                 <div className="flex items-start justify-between gap-3 mb-2">
                   <div className="space-y-1">
                     <span className="text-[10px] font-bold text-sadat-blue bg-blue-50 px-2.5 py-0.5 rounded-full border border-blue-200">
-                      أكاديمية السادات للعلوم الإدارية
+                      {t('common.academyName')}
                     </span>
                     <h3 className="text-lg font-bold text-sadat-navy">
-                      {cert.certificateTitleAr}
+                      {language === 'en' ? (cert.certificateTitleEn || cert.certificateTitleAr) : cert.certificateTitleAr}
                     </h3>
                     <p className="text-xs text-slate-400 font-sans">{cert.certificateTitleEn}</p>
                   </div>

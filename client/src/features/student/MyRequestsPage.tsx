@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import api from '../../services/api';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { SadatLoader } from '../../components/common/SadatLoader';
+import { useLanguage } from '../../context/LanguageContext';
 import {
   Clock,
   FileText,
@@ -14,6 +15,7 @@ import {
 } from 'lucide-react';
 
 export const MyRequestsPage: React.FC = () => {
+  const { t } = useLanguage();
   const [requests, setRequests] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -38,15 +40,15 @@ export const MyRequestsPage: React.FC = () => {
   const getCertificateName = (type: string) => {
     switch (type) {
       case 'graduation_certificate_ar':
-        return 'شهادة تخرج باللغة العربية';
+        return t('cert_ar', 'شهادة تخرج باللغة العربية', 'Graduation Certificate (Arabic)');
       case 'graduation_certificate_en':
-        return 'شهادة تخرج باللغة الإنجليزية';
+        return t('cert_en', 'شهادة تخرج باللغة الإنجليزية', 'Graduation Certificate (English)');
       case 'detailed_transcript':
-        return 'بيان درجات تفصيلي';
+        return t('cert_tr', 'بيان درجات تفصيلي', 'Detailed Academic Transcript');
       case 'temporary_certificate':
-        return 'إفادة / شهادة مؤقتة';
+        return t('cert_tmp', 'إفادة / شهادة مؤقتة', 'Temporary Graduation Statement');
       case 'wall_diploma':
-        return 'شهادة جدارية معتمدة';
+        return t('cert_wall', 'شهادة جدارية معتمدة', 'Official Wall Diploma');
       default:
         return type;
     }
@@ -58,10 +60,10 @@ export const MyRequestsPage: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-slate-200 gap-4">
         <div>
           <h2 className="text-2xl font-black text-sadat-navy tracking-tight">
-            طلبات الشهادات والمتابعة
+            {t('mreq_title', 'طلبات الشهادات والمتابعة', 'Certificate Requests & Tracking')}
           </h2>
           <p className="text-xs sm:text-sm text-slate-500 mt-1">
-            سجل وتاريخ جميع طلبات استخراج الشهادات وبيان الدرجات المقدمة من قبلك
+            {t('mreq_sub', 'سجل وتاريخ جميع طلبات استخراج الشهادات وبيان الدرجات المقدمة من قبلك', 'History and status of all your submitted certificate and transcript requests')}
           </p>
         </div>
 
@@ -70,18 +72,18 @@ export const MyRequestsPage: React.FC = () => {
           className="inline-flex items-center gap-2 px-4 py-2 bg-sadat-navy text-white text-xs font-bold rounded-xl hover:bg-sadat-navyDark transition-colors shadow-sm"
         >
           <PlusCircle className="w-4 h-4" />
-          <span>طلب شهادة جديدة</span>
+          <span>{t('icert_req_btn', 'طلب شهادة جديدة', 'Request New Certificate')}</span>
         </Link>
       </div>
 
       {isLoading ? (
-        <SadatLoader message="جاري تحميل سجل الطلبات..." />
+        <SadatLoader message={t('mreq_loading', 'جاري تحميل سجل الطلبات...', 'Loading request history...')} />
       ) : requests.length === 0 ? (
         <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center text-slate-400">
           <Clock className="w-12 h-12 mx-auto mb-3 opacity-30" />
-          <h3 className="text-base font-bold text-slate-700">لا توجد طلبات شهادات مقدمة حالياً</h3>
+          <h3 className="text-base font-bold text-slate-700">{t('mreq_empty', 'لا توجد طلبات شهادات مقدمة حالياً', 'No certificate requests submitted yet')}</h3>
           <p className="text-xs text-slate-400 mt-1 max-w-sm mx-auto">
-            بعد استكمال إخلاء الطرف، يمكنك تقديم طلب استخراج أي شهادة رسمية من خلال البوابة.
+            {t('mreq_empty_sub', 'بعد استكمال إخلاء الطرف، يمكنك تقديم طلب استخراج أي شهادة رسمية من خلال البوابة.', 'Once clearance is complete, you can request any official certificate here.')}
           </p>
           <Link
             to="/student/request-certificate"

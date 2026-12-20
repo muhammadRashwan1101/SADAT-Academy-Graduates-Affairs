@@ -84,7 +84,9 @@ export const CompanyHistoryPage: React.FC = () => {
           >
             <option value="">جميع الحالات</option>
             <option value="verified">تم التحقق ومطابقة (Verified)</option>
+            <option value="in_review">قيد المراجعة اليدوية (In Review)</option>
             <option value="pending_payment">بانتظار السداد (Pending)</option>
+            <option value="rejected">مرفوضة (Rejected)</option>
             <option value="not_found">غير مقيدة بسجلات الأكاديمية</option>
             <option value="revoked">شهادة ملغاة</option>
           </select>
@@ -127,17 +129,32 @@ export const CompanyHistoryPage: React.FC = () => {
               <tbody className="divide-y divide-slate-100">
                 {filteredHistory.map((item) => (
                   <tr key={item._id} className="hover:bg-slate-50/70 transition-colors">
-                    <td className="py-3.5 px-4 font-mono font-bold text-slate-900">{item.referenceNumber}</td>
+                    <td className="py-3.5 px-4 font-mono font-bold text-slate-900">
+                      <div>{item.referenceNumber}</div>
+                      {item.verificationType === 'legacy_upload' && (
+                        <span className="inline-block mt-0.5 px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-arabic text-[10px] font-bold">
+                          شهادة قديمة (مراجعة يدوية)
+                        </span>
+                      )}
+                    </td>
                     <td className="py-3.5 px-4 font-mono font-bold text-sadat-navy">{item.certificateSerialNumber}</td>
                     <td className="py-3.5 px-4 font-semibold text-slate-800">{item.candidateName}</td>
                     <td className="py-3.5 px-4 text-slate-500">{new Date(item.createdAt).toLocaleDateString('ar-EG')}</td>
                     <td className="py-3.5 px-4">
                       <span className={`px-2 py-0.5 rounded font-bold text-[11px] ${
-                        item.paymentStatus === 'completed'
+                        item.paymentStatus === 'completed' || item.paymentStatus === 'contract_allowance'
                           ? 'bg-green-100 text-green-800'
+                          : item.paymentStatus === 'waived'
+                          ? 'bg-slate-100 text-slate-700'
                           : 'bg-amber-100 text-amber-800'
                       }`}>
-                        {item.paymentStatus === 'completed' ? 'مسدد (350 ج.م)' : 'غير مسدد'}
+                        {item.paymentStatus === 'completed'
+                          ? `مسدد (${item.feeAmount || 350} ج.م)`
+                          : item.paymentStatus === 'contract_allowance'
+                          ? 'رصيد تعاقدي'
+                          : item.paymentStatus === 'waived'
+                          ? 'مراجعة أرشيف'
+                          : 'غير مسدد'}
                       </span>
                     </td>
                     <td className="py-3.5 px-4">
@@ -171,11 +188,28 @@ export const CompanyHistoryPage: React.FC = () => {
         >
           <div className="space-y-4 text-xs">
             <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-2">
-              <div>السيريال: <strong className="font-mono text-sadat-navy">{selectedReq.certificateSerialNumber}</strong></div>
+              <div>الرقم المرجعي / السيريال: <strong className="font-mono text-sadat-navy">{selectedReq.certificateSerialNumber}</strong></div>
               <div>المرشح: <strong>{selectedReq.candidateName}</strong></div>
               <div>الغرض: <span>{selectedReq.purpose}</span></div>
               <div>تاريخ التدقيق: <span>{new Date(selectedReq.createdAt).toLocaleString('ar-EG')}</span></div>
-              <div>إيصال السداد: <strong className="font-mono">{selectedReq.paymentId?.transactionId || 'TXN-PAID'}</strong></div>
+              {selectedReq.uploadedCertificate?.fileUrl && (
+                <div>
+                  الشهادة المرفوعة:{' '}
+                  <a
+                    href={selectedReq.uploadedCertificate.fileUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-sadat-blue font-bold underline"
+                  >
+                    عرض الملف ({selectedReq.uploadedCertificate.originalFileName})
+                  </a>
+                </div>
+              )}
+              {selectedReq.adminReview?.reviewComments && (
+                <div className="pt-1 text-slate-700">
+                  ملاحظات الإدارة: <strong>{selectedReq.adminReview.reviewComments}</strong>
+                </div>
+              )}
             </div>
 
             {selectedReq.resultSnapshot && (
