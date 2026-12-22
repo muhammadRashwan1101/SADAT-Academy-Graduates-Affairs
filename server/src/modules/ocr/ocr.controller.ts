@@ -26,7 +26,10 @@ if (!fs.existsSync(OCR_DIR)) {
 async function callPythonOcr(endpoint: string, method: 'GET' | 'POST', body?: unknown) {
   const res = await fetch(`${PYTHON_OCR_URL}${endpoint}`, {
     method,
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 
+      'Content-Type': 'application/json',
+      'X-Internal-Token': process.env.INTERNAL_API_SECRET || '',
+     },
     body: body ? JSON.stringify(body) : undefined,
   });
   const data = await res.json().catch(() => ({}));
