@@ -1,7 +1,7 @@
 import axios from 'axios';
 
 const api = axios.create({
-  baseURL: '/api',
+  baseURL: 'https://sadat-academy-graduates-affairs.onrender.com/api',
   headers: {
     'Content-Type': 'application/json',
   },
