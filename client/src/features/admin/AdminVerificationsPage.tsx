@@ -20,6 +20,7 @@ import {
   FileUp,
   XCircle,
 } from 'lucide-react';
+import { toFileUrl } from '@/utils/fileURL';
 
 export const AdminVerificationsPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'requests' | 'legacy' | 'contracts'>('requests');
@@ -672,7 +673,7 @@ export const AdminVerificationsPage: React.FC = () => {
                 <div className="flex items-center justify-between">
                   <span className="font-bold text-slate-800">صورة / ملف الشهادة المرفق:</span>
                   <a
-                    href={selectedReq.uploadedCertificate.fileUrl}
+                    href={toFileUrl(selectedReq.uploadedCertificate.fileUrl)}
                     target="_blank"
                     rel="noreferrer"
                     className="inline-flex items-center gap-1 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-sadat-navy font-bold rounded-lg transition-colors"
@@ -683,7 +684,7 @@ export const AdminVerificationsPage: React.FC = () => {
                 </div>
                 {selectedReq.uploadedCertificate.mimeType?.startsWith('image/') && (
                   <img
-                    src={selectedReq.uploadedCertificate.fileUrl}
+                    src={toFileUrl(selectedReq.uploadedCertificate.fileUrl)}
                     alt="Uploaded Legacy Certificate"
                     className="w-full max-h-64 object-contain rounded-lg border border-slate-200 bg-slate-50"
                   />

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import {toFileUrl} from '../../utils/fileURL';
 import { Link } from 'react-router-dom';
 import api from '../../services/api';
 import { StatusBadge } from '../../components/common/StatusBadge';
@@ -163,7 +164,7 @@ export const AdminCertificatesPage: React.FC = () => {
                     <td className="py-3.5 px-4 text-center">
                       <div className="flex items-center justify-center gap-1.5">
                         <a
-                          href={cert.pdfUrl}
+                          href={toFileUrl(cert.pdfUrl)}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="p-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg transition-colors"

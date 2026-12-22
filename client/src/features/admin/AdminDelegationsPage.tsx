@@ -10,6 +10,7 @@ import {
   Search,
   AlertTriangle,
 } from 'lucide-react';
+import { toFileUrl } from '@/utils/fileURL';
 
 export const AdminDelegationsPage: React.FC = () => {
   const [delegations, setDelegations] = useState<any[]>([]);
@@ -204,7 +205,7 @@ export const AdminDelegationsPage: React.FC = () => {
               {selectedDel.powerOfAttorneyDocumentId && (
                 <div className="pt-2 border-t border-slate-200">
                   <a
-                    href={selectedDel.powerOfAttorneyDocumentId.fileUrl}
+                    href={toFileUrl(selectedDel.powerOfAttorneyDocumentId.fileUrl)}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1 text-sadat-blue hover:underline font-bold"

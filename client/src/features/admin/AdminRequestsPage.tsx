@@ -15,6 +15,7 @@ import {
   ShieldCheck,
   Send,
 } from 'lucide-react';
+import { toFileUrl } from '@/utils/fileURL';
 
 export const AdminRequestsPage: React.FC = () => {
   const [requests, setRequests] = useState<any[]>([]);
@@ -250,7 +251,7 @@ export const AdminRequestsPage: React.FC = () => {
                     <div key={doc._id} className="p-2.5 bg-white border border-slate-200 rounded-lg flex items-center justify-between">
                       <span className="font-medium text-slate-800">{doc.title} ({doc.originalFileName})</span>
                       <a
-                        href={doc.fileUrl}
+                        href={toFileUrl(doc.fileUrl)}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="inline-flex items-center gap-1 text-sadat-blue hover:underline font-bold"

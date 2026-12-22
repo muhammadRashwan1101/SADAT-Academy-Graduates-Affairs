@@ -11,6 +11,7 @@ import {
   XCircle,
   ShieldCheck,
 } from 'lucide-react';
+import { toFileUrl } from '@/utils/fileURL';
 
 export const AdminCorrectionsPage: React.FC = () => {
   const [corrections, setCorrections] = useState<any[]>([]);
@@ -217,7 +218,7 @@ export const AdminCorrectionsPage: React.FC = () => {
               {selectedCorr.evidenceDocumentId && (
                 <div className="pt-2 border-t border-slate-200">
                   <a
-                    href={selectedCorr.evidenceDocumentId.fileUrl}
+                    href={toFileUrl(selectedCorr.evidenceDocumentId.fileUrl)}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1 text-sadat-blue hover:underline font-bold"

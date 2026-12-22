@@ -13,6 +13,7 @@ import {
   ChevronDown,
   Link2,
 } from 'lucide-react';
+import { toFileUrl } from '@/utils/fileURL';
 
 const DOC_TYPE_LABELS: Record<string, string> = {
   national_id: 'بطاقة الرقم القومي',
@@ -99,9 +100,7 @@ export const DocumentReviewModal: React.FC<Props> = ({ document: doc, onClose, o
   };
 
   const isAlreadyReviewed = doc.reviewStatus !== 'pending';
-  const fileUrl = doc.fileUrl
-    ? `${import.meta.env.VITE_API_URL?.replace('/api', '') || 'http://localhost:5000'}${doc.fileUrl}`
-    : null;
+  const fileUrl = toFileUrl(doc.fileUrl);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4" dir="rtl">
